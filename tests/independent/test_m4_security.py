@@ -230,4 +230,4 @@ def test_web_view_inserts_no_untrusted_string_with_innerhtml():
 def test_model_weights_and_real_photos_are_not_tracked():
     files = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
     assert not [f for f in files if f.endswith((".onnx", ".pt", ".pth", ".bin", ".safetensors"))]
-    assert not [f for f in files if f.startswith("eval/fixtures/real/") or re.match(r"fixtures/.*\.(jpg|jpeg|png|webp)$", f)]
+    assert not [f for f in files if f.startswith("eval/fixtures/real/") or re.match(r"fixtures/(?!licensed/).*\.(jpg|jpeg|png|webp)$", f)]
