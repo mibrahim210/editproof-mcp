@@ -24,8 +24,8 @@ if _REAL_DIR.exists():  # real photos are not committed; the tests run only wher
     LABELS.update(_ALL["real"])
 M1_REASONS = {"none", "core_pixel_mismatch", "background_mismatch", "D_not_inside_canvas", "empty_core",
               "canvas_size_mismatch", "format_policy_not_png", "tiny_core", "oversized_band"}
-IN_SCOPE = sorted(k for k, v in LABELS.items() if v["expected_reason"] in M1_REASONS)
-OUT_OF_SCOPE = sorted(set(LABELS) - set(IN_SCOPE))
+IN_SCOPE = sorted(LABELS)  # M2: every label is now in scope
+OUT_OF_SCOPE = []
 _cache = {}
 
 
@@ -37,6 +37,7 @@ def _load(fid):
     if key not in _cache:
         _cache[key] = np.asarray(Image.open(EVAL / f["source"]).convert("RGB")).copy()
     mask = np.asarray(Image.open(EVAL / f["mask"]).convert("L")).copy()
+    d["_alpha_bytes"] = (EVAL / f["alpha_png"]).read_bytes() if "alpha_png" in f else None
     return _cache[key], mask, (EVAL / f["candidate"]).read_bytes(), d
 
 
@@ -45,7 +46,8 @@ def test_in_scope_fixture_matches_label(fid):
     src, mask, cand, d = _load(fid)
     z = compute_zones(mask)
     p = Placement(canvas=tuple(d["placement"]["canvas"]), offset=tuple(d["placement"]["offset"]))
-    r = verify_candidate_bytes(src, z, cand, p, tuple(d["background_rgb"]))
+    r = verify_candidate_bytes(src, z, cand, p, tuple(d["background_rgb"]),
+                               alpha_png_bytes=d["_alpha_bytes"], soft_mask=mask)
     exp = LABELS[fid]["expected_verdict"]
     assert r.verdict == exp, (fid, LABELS[fid]["expected_reason"], r.verdict,
                               [(c.check, c.result) for c in r.checks if c.result not in ("Pass", "NotApplicable")])
@@ -58,6 +60,11 @@ def test_out_of_scope_listing(capsys):
 
 
 # ---- targeted format / A.8 checks (item 3 of the M1 review brief)
+def _verify(src, z, cand, p, bg):
+    ab = _load("syn_bag_a__v_bg_swap_soft")[3]["_alpha_bytes"]
+    return verify_candidate_bytes(src, z, cand, p, bg, alpha_png_bytes=ab, soft_mask=(z.M * 255).astype(np.uint8))
+
+
 def _base():
     fid = "syn_bag_a__v_bg_swap_soft"
     src, mask, cand, d = _load(fid)
@@ -73,33 +80,33 @@ def _png_bytes(img, **kw):
 
 def test_baseline_valid_png_passes():
     src, z, cand, p, bg = _base()
-    assert verify_candidate_bytes(src, z, cand, p, bg).verdict == "Pass"
+    assert _verify(src, z, cand, p, bg).verdict == "Pass"
 
 
 def test_png_with_fully_opaque_alpha_channel_is_rejected():
     src, z, cand, p, bg = _base()
     im = Image.open(__import__("io").BytesIO(cand)).convert("RGBA")
-    assert verify_candidate_bytes(src, z, _png_bytes(im), p, bg).verdict == "Reject"
+    assert _verify(src, z, _png_bytes(im), p, bg).verdict == "Reject"
 
 
 def test_png_with_trns_palette_is_rejected():
     src, z, cand, p, bg = _base()
     im = Image.open(__import__("io").BytesIO(cand)).convert("RGB").quantize(256)
-    assert verify_candidate_bytes(src, z, _png_bytes(im, transparency=0), p, bg).verdict == "Reject"
+    assert _verify(src, z, _png_bytes(im, transparency=0), p, bg).verdict == "Reject"
 
 
 def test_jpeg_even_if_pixel_perfect_is_rejected():
     src, z, cand, p, bg = _base()
     im = Image.open(__import__("io").BytesIO(cand)).convert("RGB")
     b = __import__("io").BytesIO(); im.save(b, "JPEG", quality=100, subsampling=0)
-    assert verify_candidate_bytes(src, z, b.getvalue(), p, bg).verdict == "Reject"
+    assert _verify(src, z, b.getvalue(), p, bg).verdict == "Reject"
 
 
 def test_garbage_and_empty_bytes_reject_not_crash():
     src, z, cand, p, bg = _base()
     for junk in (b"not an image", cand[:200]):
         try:
-            r = verify_candidate_bytes(src, z, junk, p, bg)
+            r = _verify(src, z, junk, p, bg)
             assert r.verdict == "Reject"
         except Exception as e:  # a typed tool error is acceptable; an unhandled crash type is not
             assert type(e).__name__ == "EditProofError", repr(e)
@@ -118,7 +125,7 @@ def test_16bit_png_not_silently_downconverted():
            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
     from editproof.core.types import EditProofError
     try:
-        r = verify_candidate_bytes(src, z, png, p, bg)
+        r = _verify(src, z, png, p, bg)
     except EditProofError:
         return
     assert r.verdict != "Pass", "16-bit PNG silently narrowed to 8-bit and passed"
