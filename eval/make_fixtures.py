@@ -8,7 +8,7 @@ Usage
     uv run python eval/make_fixtures.py                 # synthetic sources only
     uv run python eval/make_fixtures.py --real fixtures # also real photos (see below)
 
-Real photos: drop  fixtures/<name>/photo.(jpg|jpeg|png)  and  fixtures/<name>/mask.png
+Real photos: drop  fixtures/<name>.jpg + fixtures/<name>_mask.png  (or fixtures/<name>/photo.* + mask.png)
 (grayscale; >=128 = product; binary or soft) and re-run.  The same damage recipes are
 applied; recipes that need parts a photo does not have (detached handle, hairs, logo) are
 skipped or fall back to generic versions.  Real fixtures are written under
@@ -793,18 +793,39 @@ def rel(p):
     return Path(p).relative_to(ROOT).as_posix()
 
 
+def _canon(path):
+    """My own canonical decode: EXIF once, ICC -> sRGB if tagged, 8-bit RGB (independent of the project)."""
+    from PIL import ImageCms
+    im = Image.open(path)
+    icc = im.info.get("icc_profile")
+    im = ImageOps.exif_transpose(im)
+    if icc:
+        import io as _io
+        im = ImageCms.profileToProfile(im.convert("RGB"), ImageCms.ImageCmsProfile(_io.BytesIO(icc)),
+                                       ImageCms.createProfile("sRGB"), outputMode="RGB")
+    return np.asarray(im.convert("RGB")).copy()
+
+
 def load_real(root):
+    """Layouts: <root>/<name>.jpg|png + <root>/<name>_mask.png   or   <root>/<name>/photo.* + mask.png"""
+    root = Path(root)
+    found = []
+    for f in sorted(root.iterdir()):
+        if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg", ".png") and not f.stem.endswith("_mask"):
+            m = root / f"{f.stem}_mask.png"
+            if m.exists():
+                found.append((f.stem, f, m))
+        elif f.is_dir():
+            ph = [x for x in f.iterdir() if x.stem.lower() == "photo" and x.suffix.lower() in (".jpg", ".jpeg", ".png")]
+            if ph and (f / "mask.png").exists():
+                found.append((f.name, ph[0], f / "mask.png"))
     out = []
-    for d in sorted(p for p in Path(root).iterdir() if p.is_dir()):
-        photos = [f for f in d.iterdir() if f.stem.lower() == "photo" and f.suffix.lower() in (".jpg", ".jpeg", ".png")]
-        mask = d / "mask.png"
-        if not photos or not mask.exists():
-            continue
-        im = ImageOps.exif_transpose(Image.open(photos[0])).convert("RGB")
+    for name, photo, mask in found:
+        src = _canon(photo)
         m = np.asarray(Image.open(mask).convert("L"))
-        if m.shape != (im.height, im.width):
-            print(f"  skip {d.name}: mask size {m.shape} != photo {(im.height, im.width)}"); continue
-        out.append((f"real_{d.name}", np.asarray(im).copy(), m))
+        if m.shape != src.shape[:2]:
+            print(f"  skip {name}: mask {m.shape} != photo {src.shape[:2]}"); continue
+        out.append((f"real_{name}", src, m))
     return out
 
 
