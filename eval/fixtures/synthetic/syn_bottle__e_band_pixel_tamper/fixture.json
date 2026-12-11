@@ -1,0 +1,25 @@
+{
+ "source": "syn_bottle",
+ "files": {
+  "candidate": "fixtures/synthetic/syn_bottle__e_band_pixel_tamper/candidate.png",
+  "alpha_png": "fixtures/synthetic/syn_bottle__e_band_pixel_tamper/alpha.png",
+  "mask": "fixtures/synthetic/sources/syn_bottle/mask.png",
+  "source": "fixtures/synthetic/sources/syn_bottle/source.png"
+ },
+ "placement": {
+  "canvas": [
+   1200,
+   1500
+  ],
+  "offset": [
+   0,
+   0
+  ]
+ },
+ "background_rgb": [
+  240,
+  232,
+  218
+ ],
+ "alpha_declared": true
+}

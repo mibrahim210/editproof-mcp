@@ -1,0 +1,25 @@
+{
+ "source": "syn_bag_b",
+ "files": {
+  "candidate": "fixtures/synthetic/syn_bag_b__c_color_shift/candidate.png",
+  "alpha_png": "fixtures/synthetic/syn_bag_b__c_color_shift/alpha.png",
+  "mask": "fixtures/synthetic/sources/syn_bag_b/mask.png",
+  "source": "fixtures/synthetic/sources/syn_bag_b/source.png"
+ },
+ "placement": {
+  "canvas": [
+   1200,
+   1500
+  ],
+  "offset": [
+   0,
+   0
+  ]
+ },
+ "background_rgb": [
+  240,
+  232,
+  218
+ ],
+ "alpha_declared": true
+}

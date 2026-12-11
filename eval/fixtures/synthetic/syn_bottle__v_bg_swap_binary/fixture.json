@@ -1,0 +1,24 @@
+{
+ "source": "syn_bottle",
+ "files": {
+  "candidate": "fixtures/synthetic/syn_bottle__v_bg_swap_binary/candidate.png",
+  "mask": "fixtures/synthetic/sources/syn_bottle/mask.png",
+  "source": "fixtures/synthetic/sources/syn_bottle/source.png"
+ },
+ "placement": {
+  "canvas": [
+   1200,
+   1500
+  ],
+  "offset": [
+   0,
+   0
+  ]
+ },
+ "background_rgb": [
+  255,
+  255,
+  255
+ ],
+ "alpha_declared": false
+}
