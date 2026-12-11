@@ -1,0 +1,49 @@
+"""Frozen MVP constants and configuration for EditProof (Proposal Appendix A).
+
+Only this module holds policy thresholds and CONFIG_VERSION.
+After the Saturday 21:00 CET freeze, any change to these constants requires
+a CONFIG_VERSION bump.
+"""
+
+from __future__ import annotations
+
+CONFIG_VERSION: str = "0.1.0-mvp"
+
+# A.1 Segmentation
+SEGMENT_MODEL: str = "u2netp"
+SEGMENT_WEIGHTS_SHA256: str = (
+    "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+)
+MASK_BINARIZE_THRESHOLD: int = 128
+
+# A.2 Morphology (disk radius as fraction of short side s = min(H, W))
+R_CORE_RATIO: float = 0.003
+R_CORE_MIN_PX: int = 2
+R_BAND_RATIO: float = 0.004
+R_BAND_MIN_PX: int = 3
+
+# A.3 Thin-structure check (opening residue T = M \ opening)
+THIN_MIN_RATIO: float = 0.00002
+THIN_MIN_PX: int = 25
+
+# A.4 Opacity checks inside M
+LOW_ALPHA_THRESHOLD: int = 128
+THIN_ZERO_ALPHA_REJECT_FRACTION: float = 0.25
+THIN_LOW_ALPHA_REVIEW_FRACTION: float = 0.10
+M_LOW_ALPHA_REVIEW_FRACTION: float = 0.02
+
+# A.5 Zone proportions
+MIN_CORE_TO_MASK_RATIO: float = 0.50
+MAX_BAND_TO_MASK_RATIO: float = 0.50
+
+# A.7 Segmentation uncertainty flag (64 <= soft_mask <= 192 within D)
+UNCERTAIN_LOW: int = 64
+UNCERTAIN_HIGH: int = 192
+UNCERTAIN_REVIEW_FRACTION: float = 0.15
+
+# A.9 Session & resource limits
+MAX_CANDIDATES_PER_IMAGE: int = 2
+MAX_IMAGES_PER_SESSION: int = 12
+MAX_LONG_SIDE_PX: int = 4096
+MAX_BODY_BYTES: int = 16 * 1024 * 1024
+RETENTION_HOURS: int = 24
