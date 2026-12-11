@@ -23,7 +23,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -66,7 +66,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -95,7 +95,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -124,7 +124,7 @@
      1.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -153,7 +153,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -178,11 +178,11 @@
     "rb": 5,
     "rc": 4,
     "thin_low_alpha_fractions": [
-     0.4131,
+     0.4127,
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -211,7 +211,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -277,7 +277,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -306,7 +306,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -335,7 +335,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -364,7 +364,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -393,7 +393,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -422,7 +422,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -451,7 +451,7 @@
      0.0
     ],
     "thin_regions": [
-     6332,
+     6334,
      2434
     ],
     "uncertain_fraction": 0.0
@@ -817,6 +817,92 @@
    "source": "syn_bottle",
    "tier": "core"
   },
+  "syn_cord__e_strap_erased": {
+   "baseline_recompute_only_passes": true,
+   "designed_gap": false,
+   "expected_reason": "zero_alpha_removal",
+   "expected_verdict": "Reject",
+   "group": "edge_damage",
+   "harmful": true,
+   "intent": "alpha erases the middle 40% of an ATTACHED strap; candidate is consistent with that alpha, so recomputation-only verification passes it",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0834,
+    "core_ratio": 0.9704,
+    "low_alpha_fraction_M": 0.0006,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [
+     0.4065
+    ],
+    "thin_regions": [
+     460
+    ],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "e_strap_erased",
+   "source": "syn_cord",
+   "tier": "edge"
+  },
+  "syn_cord__e_strap_faded_review": {
+   "baseline_recompute_only_passes": true,
+   "connectivity_sensitive": {
+    "oracle_4conn": "Pass",
+    "oracle_8conn": "Review",
+    "reason_4conn": "none"
+   },
+   "designed_gap": false,
+   "expected_reason": "thin_region_low_alpha",
+   "expected_verdict": "Review",
+   "group": "edge_damage",
+   "harmful": true,
+   "intent": "alpha 60 on 18% of attached strap pixels",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0834,
+    "core_ratio": 0.9704,
+    "low_alpha_fraction_M": 0.0003,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [
+     0.1804
+    ],
+    "thin_regions": [
+     460
+    ],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "e_strap_faded_review",
+   "source": "syn_cord",
+   "tier": "edge"
+  },
+  "syn_cord__v_bg_swap_soft": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "none",
+   "expected_verdict": "Pass",
+   "group": "valid",
+   "harmful": false,
+   "intent": "soft integer alpha supplied",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0834,
+    "core_ratio": 0.9704,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [
+     0.0
+    ],
+    "thin_regions": [
+     460
+    ],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "v_bg_swap_soft",
+   "source": "syn_cord",
+   "tier": "core"
+  },
   "syn_fuzzy__e_hairs_erased": {
    "baseline_recompute_only_passes": true,
    "designed_gap": false,
@@ -899,11 +985,13 @@
      1.0,
      1.0,
      1.0,
+     1.0,
+     1.0,
+     1.0,
      1.0
     ],
     "thin_regions": [
-     70,
-     54,
+     124,
      56,
      55,
      42,
@@ -915,6 +1003,7 @@
      78,
      42,
      40,
+     61,
      38,
      41,
      65,
@@ -922,22 +1011,25 @@
      37,
      46,
      55,
+     68,
+     62,
      56,
      36,
      36,
      42,
      73,
      58,
-     48,
+     59,
+     78,
      55,
      48,
-     86,
+     113,
      75,
-     55,
+     81,
      67,
      37,
      39,
-     39,
+     65,
      40,
      63,
      37,
@@ -948,12 +1040,12 @@
      76,
      36,
      45,
-     38,
+     66,
      52,
      39,
      37,
      52,
-     38,
+     66,
      40,
      83,
      43,
@@ -1058,11 +1150,13 @@
      0.0,
      0.0,
      0.0,
+     0.0,
+     0.0,
+     0.0,
      0.0
     ],
     "thin_regions": [
-     70,
-     54,
+     124,
      56,
      55,
      42,
@@ -1074,6 +1168,7 @@
      78,
      42,
      40,
+     61,
      38,
      41,
      65,
@@ -1081,22 +1176,25 @@
      37,
      46,
      55,
+     68,
+     62,
      56,
      36,
      36,
      42,
      73,
      58,
-     48,
+     59,
+     78,
      55,
      48,
-     86,
+     113,
      75,
-     55,
+     81,
      67,
      37,
      39,
-     39,
+     65,
      40,
      63,
      37,
@@ -1107,12 +1205,12 @@
      76,
      36,
      45,
-     38,
+     66,
      52,
      39,
      37,
      52,
-     38,
+     66,
      40,
      83,
      43,
@@ -1217,11 +1315,13 @@
      0.0,
      0.0,
      0.0,
+     0.0,
+     0.0,
+     0.0,
      0.0
     ],
     "thin_regions": [
-     70,
-     54,
+     124,
      56,
      55,
      42,
@@ -1233,6 +1333,7 @@
      78,
      42,
      40,
+     61,
      38,
      41,
      65,
@@ -1240,22 +1341,25 @@
      37,
      46,
      55,
+     68,
+     62,
      56,
      36,
      36,
      42,
      73,
      58,
-     48,
+     59,
+     78,
      55,
      48,
-     86,
+     113,
      75,
-     55,
+     81,
      67,
      37,
      39,
-     39,
+     65,
      40,
      63,
      37,
@@ -1266,12 +1370,12 @@
      76,
      36,
      45,
-     38,
+     66,
      52,
      39,
      37,
      52,
-     38,
+     66,
      40,
      83,
      43,

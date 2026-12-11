@@ -37,14 +37,18 @@ OUT = ROOT / "fixtures"
 LABELS = ROOT / "labels" / "expected.json"
 W, H = 1200, 1500
 SS = 3
-CONN8 = False  # A.3 does not say 4- or 8-connected; analysis in REVIEW M1 compares both
+CONN8 = True  # decision (user): thin regions are 8-connected; 4-connected is evaluated only as a sensitivity probe
 
 
 # ----------------------------------------------------------------------------- spec math
+def _struct():
+    return np.ones((3, 3)) if CONN8 else None
+
+
 def radii(h, w):
     s = min(h, w)
-    # Python round() (half-to-even on the float product) = the rule the implementation uses; see REVIEW M1 item 2
-    return max(2, int(round(0.003 * s))), max(3, int(round(0.004 * s)))
+    # Decision (user, after M1 review): exact integer half-up, no floats.
+    return max(2, (3 * s + 500) // 1000), max(3, (4 * s + 500) // 1000)
 
 
 def zones(M):
@@ -62,9 +66,9 @@ def zones(M):
     crop = (slice(p, p + h), slice(p, p + w))
     C, D, O = Cp[crop], Dp[crop], Op[crop]
     T = M & ~O
-    lab, n = ndi.label(T, structure=np.ones((3, 3)) if CONN8 else None)
-    thin_min = max(25, int(round(0.00002 * h * w)))
-    mlab, _ = ndi.label(M)
+    lab, n = ndi.label(T, structure=_struct())
+    thin_min = max(25, (2 * h * w + 50000) // 100000)  # half-up of 0.00002*H*W, integers only
+    mlab, _ = ndi.label(M, structure=_struct())
     thin = []
     for i in range(1, n + 1):
         reg = lab == i
@@ -139,7 +143,7 @@ def oracle(src, mask_soft, alpha_decl, cand, canvas, offset, bg):
         found.append(("Reject", "band_recompute_mismatch"))
     if diff[~Do].any():
         found.append(("Reject", "background_mismatch"))
-    mlab, mn = ndi.label(M)
+    mlab, mn = ndi.label(M, structure=_struct())
     comps = [mlab == i for i in range(1, mn + 1)]
     regions = [(t["mask"], True) for t in Z["thin"]] + [(c, False) for c in comps]
     zero_hit = False
@@ -315,7 +319,21 @@ def make_fuzzy():
                 note="plush blob + 220 fine hairs + baked light halo (halo excluded from declared mask)")
 
 
-SYNTH = [make_bag_a, make_bag_b, make_bottle, make_fuzzy]
+def make_cord():
+    rng = np.random.default_rng(15)
+    body, cord = _layer(), _layer()
+    ImageDraw.Draw(body).rounded_rectangle([330 * SS, 760 * SS, 870 * SS, 1300 * SS], radius=60 * SS, fill=255)
+    _stroke(ImageDraw.Draw(cord), [(420, 830), (120, 300)], 1.2)  # diagonal 1.2px cord attached to the body
+    cb, cc = _cov(body), _cov(cord)
+    bg = _background((210, 206, 214), (180, 176, 188), (250, 1250, 950, 1340))
+    parts = [(cb, _texture((70, 96, 140), 12, 0.5)), (cc, np.full((H, W, 3), (20, 20, 24), np.float32))]
+    src, tot = _assemble(bg, parts)
+    src, logo = _logo(src, 600, 1030, 95, rng)
+    return dict(name="syn_cord", src=src, tot=tot, logo=logo,
+                note="body + 1.2px diagonal cord attached to the body: 8-connected only; 4-connectivity fragments it")
+
+
+SYNTH = [make_bag_a, make_bag_b, make_bottle, make_fuzzy, make_cord]
 
 
 # ----------------------------------------------------------------------------- recipes
@@ -752,6 +770,7 @@ PLAN = {
     "syn_bottle": ["v_bg_swap_binary", "e_band_pixel_tamper", "b_pixel_off", "m_holes_oversized_band",
                    "a_jpeg_candidate", "a_canvas_mismatch", "a_tamper_after_approval"],
     "syn_fuzzy": ["v_fine_edges_binary", "v_halo_soft", "e_hairs_erased"],
+    "syn_cord": ["v_bg_swap_soft", "e_strap_faded_review", "e_strap_erased"],
 }
 REAL_PLAN = ["v_bg_swap_binary", "v_bg_swap_soft", "v_translate", "v_crop_bg_only", "v_pad", "v_crop_flush_D",
              "c_one_pixel", "c_logo_removed", "c_color_shift", "c_crop_through_core", "e_strap_erased", "e_handle_erased",
@@ -823,6 +842,16 @@ def run(origin, name, src, mask_soft, logo, hairs, plan, labels, manifest):
             ov, orr, om = spec["intent_verdict"], spec["intent_reason"], {}
         else:
             ov, orr, om = oracle(src, mask_used, spec["alpha"], spec["cand"], spec["canvas"], spec["offset"], spec["bg"])
+        probe = None
+        if not spec.get("skip_oracle"):
+            global CONN8
+            CONN8 = False
+            try:
+                pv = oracle(src, mask_used, spec["alpha"], spec["cand"], spec["canvas"], spec["offset"], spec["bg"])
+            finally:
+                CONN8 = True
+            if pv[0] != ov:
+                probe = {"oracle_8conn": ov, "oracle_4conn": pv[0], "reason_4conn": pv[1]}
         verdict, reason = (ov, orr) if spec["oracle_decides"] else (spec["intent_verdict"], spec["intent_reason"])
         status = "ok"
         if ov != spec["intent_verdict"]:
@@ -840,6 +869,7 @@ def run(origin, name, src, mask_soft, logo, hairs, plan, labels, manifest):
             "harmful": spec["harmful"], "expected_verdict": verdict, "expected_reason": reason,
             "intent": spec["intent"], "oracle_measures": om,
             "designed_gap": bool(spec.get("designed_gap")),
+            **({"connectivity_sensitive": probe} if probe else {}),
             "baseline_recompute_only_passes": bool(spec.get("baseline_recompute_only_passes")),
             "label_source": "oracle(Appendix A)" if spec["oracle_decides"] else "recipe intent (oracle agrees)",
             **({"expected_artifact": spec["expected_artifact"]} if "expected_artifact" in spec else {}),
