@@ -27,8 +27,10 @@ def _imports(path):
     return out
 
 
-def test_verify_never_reaches_compose_transitively():
-    seen, todo = set(), ["editproof.core.verify"]
+@pytest.mark.parametrize("root", ["editproof.core.verify", "editproof.core.policy", "editproof.core.zones",
+                                  "editproof.core.canonical", "editproof.core.report", "editproof.store"])
+def test_verifier_side_modules_never_reach_compose_transitively(root):
+    seen, todo = set(), [root]
     while todo:
         m = todo.pop()
         if m in seen or not m.startswith("editproof"):
@@ -42,6 +44,22 @@ def test_verify_never_reaches_compose_transitively():
             assert "compose" not in i.lower().split("."), f"{m} imports {i}"
             todo.append(i)
     assert "editproof.core.compose" not in seen
+
+
+def test_policy_has_no_image_or_array_imports():
+    imps = _imports(PKG / "core" / "policy.py")
+    banned = ("numpy", "PIL", "scipy", "cv2", "io", "hashlib")
+    bad = [i for i in imps if i.split(".")[0] in banned]
+    assert not bad, f"policy.py must only map measured values to verdicts; found imports {bad}"
+
+
+@pytest.mark.xfail(strict=False, reason="SHOULD-FIX: evaluate_mask_and_zones calls zones.opening.sum() (array reduction) inside policy.py")
+def test_policy_does_no_array_arithmetic():
+    tree = ast.parse((PKG / "core" / "policy.py").read_text(encoding="utf-8"))
+    array_methods = {"sum", "any", "all", "astype", "mean", "nonzero", "count_nonzero", "reshape", "tobytes"}
+    hits = [f"line {n.lineno}: .{n.func.attr}()" for n in ast.walk(tree)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in array_methods]
+    assert not hits, hits
 
 
 def test_verdict_words_only_decided_in_policy():

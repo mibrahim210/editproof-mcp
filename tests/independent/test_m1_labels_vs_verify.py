@@ -112,7 +112,6 @@ def test_garbage_and_empty_bytes_reject_not_crash():
             assert type(e).__name__ == "EditProofError", repr(e)
 
 
-@pytest.mark.xfail(reason="OBSERVATION (SHOULD-FIX, not a contract break): 16-bit PNG is narrowed to 8-bit with no conversion note; see REVIEW M1", strict=False)
 def test_16bit_png_not_silently_downconverted():
     """A 16-bit PNG is not an 8-bit canonical candidate; it must not Pass by silent narrowing."""
     src, z, cand, p, bg = _base()
