@@ -19,6 +19,7 @@ from editproof.core.zones import compute_zones
 EVAL = Path(__file__).resolve().parents[2] / "eval"
 _ALL = json.loads((EVAL / "labels" / "expected.json").read_text())
 LABELS = dict(_ALL["synthetic"])
+LABELS.update(_ALL.get("licensed", {}))  # licensed stock photos: committed, public
 _REAL_DIR = EVAL / "fixtures" / "real"
 if _REAL_DIR.exists():  # real photos are not committed; the tests run only where they are present
     LABELS.update(_ALL["real"])
@@ -30,7 +31,7 @@ _cache = {}
 
 
 def _load(fid):
-    origin = "real" if fid.startswith("real_") else "synthetic"
+    origin = "real" if fid.startswith("real_") else "licensed" if fid.startswith("licensed_") else "synthetic"
     d = json.loads((EVAL / "fixtures" / origin / fid / "fixture.json").read_text())
     f = d["files"]
     key = f["source"]
