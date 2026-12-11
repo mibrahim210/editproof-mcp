@@ -58,12 +58,22 @@ def test_server_has_no_integrity_imports():
     assert not any(i.startswith("editproof.core.verify") or i.startswith("editproof.core.zones") for i in imps)
 
 
-def test_radii_rule_is_documented_by_values():
-    """Python round() = half-to-even. These expected values pin the behaviour so a change is noticed."""
-    expect = {500: (2, 3), 1000: (3, 4), 1125: (3, 4), 1500: (4, 6), 2000: (6, 8), 2500: (8, 10), 3500: (10, 14)}
-    for s, (rc, rb) in expect.items():
-        assert compute_radii(s, s + 100) == (rc, rb), s
-        assert mf.radii(s, s + 100) == (rc, rb)
+def test_radii_rule_is_exact_integer_half_up():
+    """Decision after M1: r = max(min, (k*s + 500) // 1000), k=3 core / k=4 band; no floats."""
+    for s in list(range(1, 4097, 7)) + [500, 1125, 1500, 2500, 3500, 4096]:
+        exp = (max(2, (3 * s + 500) // 1000), max(3, (4 * s + 500) // 1000))
+        assert mf.radii(s, s + 100) == exp
+        assert compute_radii(s, s + 100) == exp, f"s={s}"
+    # boundary cases that half-to-even gets wrong
+    assert compute_radii(1500, 1600) == (5, 6) and compute_radii(3500, 3600) == (11, 14)
+    assert compute_radii(1125, 1200) == (3, 5)
+
+
+def test_thin_min_is_exact_integer_half_up():
+    for h, w in [(10, 10), (500, 500), (1500, 1200), (1234, 4000), (4096, 4096), (777, 1111)]:
+        exp = max(25, (2 * h * w + 50000) // 100000)
+        z = compute_zones(np.pad(np.ones((h - 40, w - 40), np.uint8) * 255, 20))
+        assert z.thin_min_px == exp, (h, w)
 
 
 def _random_masks():
