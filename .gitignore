@@ -1,0 +1,35 @@
+# Internal planning documents and verifier handoff (never commit)
+_internal/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime data and model weights
+data/
+*.db
+*.db-wal
+*.db-shm
+models_cache/
+weights/
+*.onnx
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
