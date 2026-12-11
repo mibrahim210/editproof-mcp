@@ -7,7 +7,7 @@ a CONFIG_VERSION bump.
 
 from __future__ import annotations
 
-CONFIG_VERSION: str = "0.1.0-mvp"
+CONFIG_VERSION: str = "0.2.0-mvp"
 
 # A.1 Segmentation
 SEGMENT_MODEL: str = "u2netp"
@@ -16,15 +16,27 @@ SEGMENT_WEIGHTS_SHA256: str = (
 )
 MASK_BINARIZE_THRESHOLD: int = 128
 
-# A.2 Morphology (disk radius as fraction of short side s = min(H, W))
-R_CORE_RATIO: float = 0.003
+# A.2 Morphology (exact integer half-up rounding, no floats):
+#   r_core = max(2, (3 * s + 500) // 1000)
+#   r_band = max(3, (4 * s + 500) // 1000)
+# where s = min(H, W). Integer half-up avoids float representation and
+# banker's-rounding drift at exact .5 boundaries (e.g. s = 1500, 3500).
+R_CORE_NUM: int = 3
+R_CORE_DEN: int = 1000
 R_CORE_MIN_PX: int = 2
-R_BAND_RATIO: float = 0.004
+R_BAND_NUM: int = 4
+R_BAND_DEN: int = 1000
 R_BAND_MIN_PX: int = 3
 
-# A.3 Thin-structure check (opening residue T = M \ opening)
-THIN_MIN_RATIO: float = 0.00002
+# A.3 Thin-structure check (opening residue T = M \ opening):
+# Exact integer half-up rounding, no floats:
+#   thin_min_px = max(25, (H * W * 2 + 50000) // 100000)
+# 8-connectivity so a diagonal strap stays one region; 4-connectivity would
+# split it into fragments below thin_min_px that are never alpha-checked.
+THIN_MIN_NUM: int = 2
+THIN_MIN_DEN: int = 100000
 THIN_MIN_PX: int = 25
+THIN_CONNECTIVITY: int = 8
 
 # A.4 Opacity checks inside M
 LOW_ALPHA_THRESHOLD: int = 128

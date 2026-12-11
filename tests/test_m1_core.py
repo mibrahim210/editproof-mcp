@@ -19,7 +19,7 @@ from editproof.core.placement import Placement, check_d_containment, normalize_p
 from editproof.core.policy import aggregate_verdict, evaluate_mask_and_zones
 from editproof.core.types import EditProofError
 from editproof.core.verify import verify_candidate_bytes
-from editproof.core.zones import compute_radii, compute_zones
+from editproof.core.zones import compute_radii, compute_thin_min_px, compute_zones
 
 
 def _make_sample_scene(h: int = 120, w: int = 120) -> tuple[np.ndarray, np.ndarray]:
@@ -37,20 +37,55 @@ def _make_sample_scene(h: int = 120, w: int = 120) -> tuple[np.ndarray, np.ndarr
 
 
 def test_verify_does_not_import_compose() -> None:
-    """AST test: core/verify.py must never import compose in any form (Rule 4)."""
-    verify_path = (
-        Path(__file__).resolve().parent.parent / "src" / "editproof" / "core" / "verify.py"
-    )
-    tree = ast.parse(verify_path.read_text(encoding="utf-8"), filename=str(verify_path))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                assert "compose" not in alias.name.lower(), f"Forbidden import: {alias.name}"
-        elif isinstance(node, ast.ImportFrom):
-            mod = (node.module or "").lower()
-            assert "compose" not in mod, f"Forbidden from-import module: {node.module}"
-            for alias in node.names:
-                assert "compose" not in alias.name.lower(), f"Forbidden imported name: {alias.name}"
+    """Transitive AST test: core/verify.py must never reach compose through any import chain (Rule 4)."""
+    src_root = Path(__file__).resolve().parent.parent / "src"
+
+    def _module_to_path(mod_name: str) -> Path | None:
+        rel = Path(*mod_name.split("."))
+        py_file = src_root / rel.with_suffix(".py")
+        if py_file.is_file():
+            return py_file
+        pkg_init = src_root / rel / "__init__.py"
+        if pkg_init.is_file():
+            return pkg_init
+        return None
+
+    visited: set[str] = set()
+    queue: list[str] = ["editproof.core.verify"]
+
+    while queue:
+        current = queue.pop()
+        if current in visited:
+            continue
+        visited.add(current)
+
+        mod_path = _module_to_path(current)
+        if mod_path is None:
+            continue
+
+        tree = ast.parse(mod_path.read_text(encoding="utf-8"), filename=str(mod_path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert "compose" not in alias.name.lower(), (
+                        f"Forbidden transitive import {alias.name} from {current}"
+                    )
+                    if alias.name.startswith("editproof"):
+                        queue.append(alias.name)
+            elif isinstance(node, ast.ImportFrom):
+                mod = node.module or ""
+                assert "compose" not in mod.lower(), (
+                    f"Forbidden transitive from-import {mod} in {current}"
+                )
+                for alias in node.names:
+                    assert "compose" not in alias.name.lower(), (
+                        f"Forbidden transitive imported name {alias.name} in {current}"
+                    )
+                    if mod.startswith("editproof"):
+                        queue.append(mod)
+                        submod = f"{mod}.{alias.name}"
+                        if _module_to_path(submod) is not None:
+                            queue.append(submod)
 
 
 # ---------------------------------------------------------------------------
@@ -114,10 +149,55 @@ def test_canonical_applies_exif_orientation_once() -> None:
 # ---------------------------------------------------------------------------
 
 
+def test_canonical_rejects_oversize_from_header_without_decoding() -> None:
+    # Build a valid PNG header claiming 5000x5000 with truncated/corrupt IDAT;
+    # header check must reject as UNSUPPORTED_IMAGE before attempting pixel decode.
+    import struct
+    import zlib
+
+    def _chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", 5000, 5000, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", b"not-valid-zlib") + _chunk(b"IEND", b"")
+    with pytest.raises(EditProofError) as exc_info:
+        canonicalize_image(png)
+    assert exc_info.value.code == "UNSUPPORTED_IMAGE"
+
+
+def test_canonical_rejects_16bit_png() -> None:
+    import struct
+    import zlib
+
+    def _chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", 2, 2, 16, 2, 0, 0, 0)
+    raw_scanlines = b"\x00" + b"\x80\x00" * 6 + b"\x00" + b"\x80\x00" * 6
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + _chunk(b"IHDR", ihdr)
+        + _chunk(b"IDAT", zlib.compress(raw_scanlines))
+        + _chunk(b"IEND", b"")
+    )
+    with pytest.raises(EditProofError) as exc_info:
+        canonicalize_image(png)
+    assert exc_info.value.code == "UNSUPPORTED_IMAGE"
+
+
 def test_A2_radii_formula() -> None:
-    assert compute_radii(2000, 3000) == (6, 8)
-    assert compute_radii(1000, 1500) == (3, 4)
+    # Exact integer half-up: r_core = max(2, (3*s + 500)//1000), r_band = max(3, (4*s + 500)//1000)
     assert compute_radii(200, 200) == (2, 3)
+    assert compute_radii(500, 500) == (2, 3)
+    assert compute_radii(1000, 1500) == (3, 4)
+    assert compute_radii(1500, 2000) == (5, 6)
+    assert compute_radii(2000, 3000) == (6, 8)
+    assert compute_radii(2500, 2500) == (8, 10)
+    assert compute_radii(3500, 4000) == (11, 14)
+    # thin_min_px = max(25, (H*W*2 + 50000)//100000)
+    assert compute_thin_min_px(100, 100) == 25
+    assert compute_thin_min_px(2000, 1000) == 40
+    assert compute_thin_min_px(1500, 1500) == 45
 
 
 def test_A2_empty_core_sets_opening_empty_and_rejects() -> None:

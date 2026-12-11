@@ -76,6 +76,13 @@ def _has_transparency(img: Image.Image) -> bool:
     return bool(getattr(img, "has_transparency_data", False))
 
 
+def _png_ihdr_bit_depth(raw: bytes) -> int | None:
+    """Read PNG IHDR bit depth from raw header bytes if valid PNG signature + IHDR."""
+    if len(raw) >= 25 and raw[:8] == b"\x89PNG\r\n\x1a\n" and raw[12:16] == b"IHDR":
+        return int(raw[24])
+    return None
+
+
 def canonicalize_image(
     raw_bytes: bytes,
     *,
@@ -100,7 +107,6 @@ def canonicalize_image(
 
     try:
         img = Image.open(io.BytesIO(raw))
-        img.load()
     except Image.DecompressionBombError as exc:
         raise EditProofError(
             "UNSUPPORTED_IMAGE",
@@ -116,6 +122,16 @@ def canonicalize_image(
             f"Candidate must be PNG; received {source_format}.",
         )
 
+    # Check header dimensions BEFORE full pixel decode (A.9 DoS hygiene: reject without decoding)
+    hdr_w, hdr_h = img.size
+    if hdr_w <= 0 or hdr_h <= 0:
+        raise EditProofError("INVALID_INPUT", f"Invalid image dimensions: {hdr_w}x{hdr_h}.")
+    if max(hdr_w, hdr_h) > max_long_side:
+        raise EditProofError(
+            "UNSUPPORTED_IMAGE",
+            f"Image dimensions {hdr_w}x{hdr_h} exceed max long side {max_long_side} px; oversized images are rejected, not resized.",
+        )
+
     if getattr(img, "is_animated", False) or getattr(img, "n_frames", 1) > 1:
         raise EditProofError(
             "UNSUPPORTED_IMAGE",
@@ -127,6 +143,25 @@ def canonicalize_image(
             "UNSUPPORTED_IMAGE",
             f"Images with transparency (mode={img.mode}) are not supported; transparency is never silently flattened.",
         )
+
+    # Reject 16-bit inputs conservatively (MVP accepts 8-bit sRGB still images only; §6.1)
+    ihdr_bit_depth = _png_ihdr_bit_depth(raw) if source_format == "PNG" else None
+    is_16bit_mode = img.mode.startswith("I;16") or img.mode == "I"
+    if ihdr_bit_depth == 16 or is_16bit_mode:
+        raise EditProofError(
+            "UNSUPPORTED_IMAGE",
+            "16-bit images are not supported; supply an 8-bit sRGB image (never silently narrowed).",
+        )
+
+    try:
+        img.load()
+    except Image.DecompressionBombError as exc:
+        raise EditProofError(
+            "UNSUPPORTED_IMAGE",
+            f"Image exceeds safe pixel decompression limit: {exc}",
+        ) from exc
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise EditProofError("INVALID_INPUT", f"Unable to decode image pixels: {exc}") from exc
 
     # Apply EXIF orientation once
     exif = img.getexif()

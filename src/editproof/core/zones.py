@@ -15,12 +15,15 @@ from scipy.ndimage import distance_transform_edt, label
 from editproof.config import (
     CONFIG_VERSION,
     MASK_BINARIZE_THRESHOLD,
+    R_BAND_DEN,
     R_BAND_MIN_PX,
-    R_BAND_RATIO,
+    R_BAND_NUM,
+    R_CORE_DEN,
     R_CORE_MIN_PX,
-    R_CORE_RATIO,
+    R_CORE_NUM,
+    THIN_MIN_DEN,
+    THIN_MIN_NUM,
     THIN_MIN_PX,
-    THIN_MIN_RATIO,
 )
 from editproof.core.types import EditProofError
 
@@ -68,13 +71,30 @@ class ZoneMap:
 
 
 def compute_radii(height: int, width: int) -> tuple[int, int]:
-    """Compute realised morphology radii (r_core, r_band) from short side s = min(H, W) (A.2)."""
+    """Compute realised morphology radii (r_core, r_band) from short side s = min(H, W) (A.2).
+
+    Uses exact integer half-up rounding (no floats):
+      r_core = max(2, (3 * s + 500) // 1000)
+      r_band = max(3, (4 * s + 500) // 1000)
+    """
     if height <= 0 or width <= 0:
         raise EditProofError("INVALID_INPUT", f"Invalid dimensions for morphology: {width}x{height}.")
     short_side = min(height, width)
-    r_core = max(R_CORE_MIN_PX, round(R_CORE_RATIO * short_side))
-    r_band = max(R_BAND_MIN_PX, round(R_BAND_RATIO * short_side))
+    r_core = max(R_CORE_MIN_PX, (R_CORE_NUM * short_side + R_CORE_DEN // 2) // R_CORE_DEN)
+    r_band = max(R_BAND_MIN_PX, (R_BAND_NUM * short_side + R_BAND_DEN // 2) // R_BAND_DEN)
     return int(r_core), int(r_band)
+
+
+def compute_thin_min_px(height: int, width: int) -> int:
+    """Compute thin-region minimum area using exact integer half-up rounding (A.3)."""
+    if height <= 0 or width <= 0:
+        raise EditProofError("INVALID_INPUT", f"Invalid dimensions for thin_min_px: {width}x{height}.")
+    return int(
+        max(
+            THIN_MIN_PX,
+            (height * width * THIN_MIN_NUM + THIN_MIN_DEN // 2) // THIN_MIN_DEN,
+        )
+    )
 
 
 def _hash_bool_mask(mask: np.ndarray, label_name: str) -> str:
@@ -123,7 +143,7 @@ def compute_zones(
     M = binarize_soft_mask(soft_mask, threshold=threshold)
     height, width = M.shape
     r_core, r_band = compute_radii(height, width)
-    thin_min_px = max(THIN_MIN_PX, round(THIN_MIN_RATIO * height * width))
+    thin_min_px = compute_thin_min_px(height, width)
 
     if not np.any(M):
         # Empty mask guard: avoid calling edt(~M_pad) on an all-True array.
