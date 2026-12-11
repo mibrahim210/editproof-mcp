@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EditProof — Product-Photo Verification</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --pass: #10b981;
+      --review: #f59e0b;
+      --reject: #ef4444;
+      --na: #64748b;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0b1220;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.01em; }
+    header .sub { color: var(--muted); font-size: 0.85rem; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    input, button, select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+    }
+    button { cursor: pointer; background: #2563eb; border-color: #2563eb; font-weight: 600; }
+    button.secondary { background: var(--panel); border-color: var(--border); font-weight: 500; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    main {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      padding: 20px 24px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .list-item {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      background: #162033;
+    }
+    .list-item.active { border-color: var(--accent); background: #1a2842; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-Pass { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid #10b981; }
+    .badge-Review { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .badge-Reject { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid #ef4444; }
+    .badge-NotApplicable { background: rgba(100,116,139,0.2); color: #cbd5e1; border: 1px solid #64748b; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tabs button.active { background: var(--accent); border-color: var(--accent); color: #0f172a; }
+    .viewer-stage {
+      position: relative;
+      width: 100%;
+      max-height: 520px;
+      min-height: 280px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .compare-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      max-height: 500px;
+    }
+    .compare-wrap img {
+      display: block;
+      max-width: 100%;
+      max-height: 500px;
+      user-select: none;
+    }
+    .compare-after {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .slider-row input[type="range"] { flex: 1; padding: 0; }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; word-break: break-all; }
+    .approve-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .status-msg { margin-top: 8px; font-size: 0.88rem; }
+    footer {
+      padding: 16px 24px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>EditProof</h1>
+      <div class="sub">Deterministic product-photo edit verification · Streamable HTTP MCP endpoint: <code>/mcp</code></div>
+    </div>
+    <div class="controls">
+      <label for="wsInput" style="font-size:0.85rem;color:var(--muted);">Workspace:</label>
+      <input id="wsInput" type="text" value="default" style="width:140px;" />
+      <button id="refreshBtn" class="secondary">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2 style="margin-top:0;font-size:1rem;">Evaluated Candidates</h2>
+      <div id="verList" style="color:var(--muted);font-size:0.88rem;">Loading…</div>
+    </section>
+
+    <section class="card" id="detailPane">
+      <div id="emptyState" style="color:var(--muted);">
+        Select a verification from the left, or run an agent against <code>/mcp</code> to inspect results here.
+      </div>
+      <div id="detailContent" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div>
+            <span id="verdictBadge" class="badge"></span>
+            <strong id="verTitle" style="margin-left:8px;"></strong>
+          </div>
+          <div style="font-size:0.82rem;color:var(--muted);" id="verMeta"></div>
+        </div>
+
+        <div class="tabs">
+          <button class="secondary active" data-view="compare">Before / After</button>
+          <button class="secondary" data-view="overlay">Zone Overlay</button>
+          <button class="secondary" data-view="diff">Aligned Diff</button>
+        </div>
+
+        <div class="viewer-stage" id="viewerStage"></div>
+
+        <div class="slider-row" id="sliderRow">
+          <span>Original</span>
+          <input id="compareSlider" type="range" min="0" max="100" value="50" />
+          <span>Candidate</span>
+        </div>
+
+        <div class="legend" id="overlayLegend" style="display:none;">
+          <span><span class="dot" style="background:#10b981;"></span>Core C (exact equality)</span>
+          <span><span class="dot" style="background:#f59e0b;"></span>Edge Band D \ C (recomputed + checked)</span>
+          <span><span class="dot" style="background:#ec4899;"></span>Thin Regions T_i (edge-checked only)</span>
+          <span><span class="dot" style="background:#334155;"></span>Background (replaced)</span>
+        </div>
+
+        <div class="approve-bar">
+          <input id="reviewerInput" type="text" placeholder="Reviewer name" style="width:200px;" />
+          <button id="approveBtn">Approve &amp; Bind Hash</button>
+          <button id="exportJsonBtn" class="secondary" style="display:none;">Export JSON Report</button>
+          <button id="exportMdBtn" class="secondary" style="display:none;">Export Markdown Report</button>
+        </div>
+        <div class="status-msg" id="approveStatus"></div>
+
+        <h3 style="margin-top:18px;font-size:0.95rem;">Per-Check Evidence</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Check</th>
+              <th>Zone</th>
+              <th>Result</th>
+              <th>Measured</th>
+              <th>Limitation</th>
+            </tr>
+          </thead>
+          <tbody id="checksBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Claim limits:</strong> Exact equality covers the <em>declared core</em> only (the edge band is recomputed and checked, not proven).
+    Protection depends on mask coverage; thin structures are disclosed and edge-checked. No scaling in MVP (integer translation, crop, and pad only).
+    Hashes bind the approved file and do not constitute legal certification or authenticity.
+  </footer>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const wsInput = document.getElementById("wsInput");
+    wsInput.value = params.get("workspace") || "default";
+
+    let currentDetail = null;
+    let activeView = "compare";
+
+    function currentWorkspace() {
+      return (wsInput.value || "default").trim() || "default";
+    }
+
+    async function loadList() {
+      const ws = currentWorkspace();
+      const listEl = document.getElementById("verList");
+      try {
+        const res = await fetch(`/api/verifications?workspace=${encodeURIComponent(ws)}`);
+        const data = await res.json();
+        const items = data.verifications || [];
+        if (items.length === 0) {
+          listEl.innerHTML = "<p>No verifications in this workspace yet.</p>";
+          return;
+        }
+        listEl.innerHTML = "";
+        for (const item of items) {
+          const div = document.createElement("div");
+          div.className = "list-item" + (currentDetail && currentDetail.verification.id === item.verification_id ? " active" : "");
+          div.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="badge badge-${item.verdict}">${item.verdict}</span>
+              <span style="font-size:0.78rem;color:var(--muted);">Attempt ${item.attempt}</span>
+            </div>
+            <div style="margin-top:6px;font-size:0.8rem;"><code>${item.verification_id}</code></div>
+            <div style="font-size:0.76rem;color:var(--muted);">${item.approval_id ? "Approved (" + item.reviewer + ")" : "Not approved"}</div>
+          `;
+          div.onclick = () => selectVerification(item.verification_id);
+          listEl.appendChild(div);
+        }
+        if (!currentDetail && items.length > 0) {
+          selectVerification(items[0].verification_id);
+        }
+      } catch (err) {
+        listEl.textContent = "Failed to load verifications: " + err;
+      }
+    }
+
+    async function selectVerification(verId) {
+      const ws = currentWorkspace();
+      const res = await fetch(`/api/verifications/${encodeURIComponent(verId)}?workspace=${encodeURIComponent(ws)}`);
+      if (!res.ok) return;
+      currentDetail = await res.json();
+      renderDetail();
+      loadList();
+    }
+
+    function renderViewer() {
+      if (!currentDetail) return;
+      const stage = document.getElementById("viewerStage");
+      const sliderRow = document.getElementById("sliderRow");
+      const legend = document.getElementById("overlayLegend");
+      const urls = currentDetail.urls;
+
+      sliderRow.style.display = activeView === "compare" ? "flex" : "none";
+      legend.style.display = activeView === "overlay" ? "flex" : "none";
+
+      if (activeView === "compare") {
+        const pct = Number(document.getElementById("compareSlider").value);
+        stage.innerHTML = `
+          <div class="compare-wrap">
+            <img src="${urls.original}" alt="Original canonical image" />
+            <div class="compare-after" id="compareAfter" style="clip-path: inset(0 0 0 ${100 - pct}%);">
+              <img src="${urls.candidate}" alt="Candidate edited image" />
+            </div>
+          </div>
+        `;
+      } else if (activeView === "overlay") {
+        stage.innerHTML = `<img src="${urls.overlay}" alt="Zone overlay" style="max-width:100%;max-height:500px;" />`;
+      } else {
+        if (urls.diff) {
+          stage.innerHTML = `<img src="${urls.diff}" alt="Aligned difference view" style="max-width:100%;max-height:500px;" />`;
+        } else {
+          stage.innerHTML = `<div style="color:var(--muted);padding:20px;">No diff image available for this candidate.</div>`;
+        }
+      }
+    }
+
+    function renderDetail() {
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("detailContent").style.display = "block";
+      const v = currentDetail.verification;
+      const badge = document.getElementById("verdictBadge");
+      badge.className = `badge badge-${v.verdict}`;
+      badge.textContent = v.verdict;
+      document.getElementById("verTitle").textContent = `${v.id} (Attempt ${v.attempt})`;
+      document.getElementById("verMeta").innerHTML = `Config <code>${v.config_version}</code> · Output SHA-256: <code>${v.verified_output_sha256 || "n/a"}</code>`;
+
+      const approveBtn = document.getElementById("approveBtn");
+      const approveStatus = document.getElementById("approveStatus");
+      const exportJsonBtn = document.getElementById("exportJsonBtn");
+      const exportMdBtn = document.getElementById("exportMdBtn");
+
+      if (currentDetail.approval) {
+        approveBtn.disabled = true;
+        approveStatus.innerHTML = `Approved by <strong>${currentDetail.approval.reviewer}</strong> · Approval ID: <code>${currentDetail.approval.id}</code> · Bound hash: <code>${currentDetail.approval.output_sha256}</code>`;
+        exportJsonBtn.style.display = "inline-block";
+        exportMdBtn.style.display = "inline-block";
+      } else if (v.verdict === "Pass") {
+        approveBtn.disabled = false;
+        approveStatus.textContent = "All checks passed. Ready for hash-bound merchant approval.";
+        exportJsonBtn.style.display = "none";
+        exportMdBtn.style.display = "none";
+      } else {
+        approveBtn.disabled = true;
+        approveStatus.textContent = `Approval disabled: verdict is ${v.verdict}. Only Pass verdicts may be approved.`;
+        exportJsonBtn.style.display = "none";
+        exportMdBtn.style.display = "none";
+      }
+
+      const tbody = document.getElementById("checksBody");
+      tbody.innerHTML = "";
+      for (const chk of v.checks) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><code>${chk.check}</code></td>
+          <td><code>${chk.zone}</code></td>
+          <td><span class="badge badge-${chk.result}">${chk.result}</span></td>
+          <td><code>${JSON.stringify(chk.measured)}</code></td>
+          <td>${chk.limitation}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      renderViewer();
+    }
+
+    document.querySelectorAll(".tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeView = btn.dataset.view;
+        renderViewer();
+      });
+    });
+
+    document.getElementById("compareSlider").addEventListener("input", (e) => {
+      const after = document.getElementById("compareAfter");
+      if (after) {
+        const pct = Number(e.target.value);
+        after.style.clipPath = `inset(0 0 0 ${100 - pct}%)`;
+      }
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadList);
+
+    document.getElementById("approveBtn").addEventListener("click", async () => {
+      if (!currentDetail) return;
+      const reviewer = document.getElementById("reviewerInput").value.trim();
+      if (!reviewer) {
+        document.getElementById("approveStatus").textContent = "Please enter a reviewer name.";
+        return;
+      }
+      const ws = currentWorkspace();
+      const res = await fetch(`/api/approve?workspace=${encodeURIComponent(ws)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verification_id: currentDetail.verification.id, reviewer }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("approveStatus").textContent = `Approval failed [${data.code}]: ${data.message}`;
+        return;
+      }
+      await selectVerification(currentDetail.verification.id);
+    });
+
+    async function doExport(format) {
+      if (!currentDetail || !currentDetail.approval) return;
+      const ws = currentWorkspace();
+      const res = await fetch(`/api/export_report?workspace=${encodeURIComponent(ws)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approval_id: currentDetail.approval.id, format }),
+      });
+      const data = await res.json();
+      if (res.ok && data.report_url) {
+        window.open(data.report_url, "_blank");
+      }
+    }
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => doExport("json"));
+    document.getElementById("exportMdBtn").addEventListener("click", () => doExport("md"));
+
+    loadList();
+  </script>
+</body>
+</html>
