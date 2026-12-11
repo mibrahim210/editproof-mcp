@@ -53,7 +53,6 @@ def test_policy_has_no_image_or_array_imports():
     assert not bad, f"policy.py must only map measured values to verdicts; found imports {bad}"
 
 
-@pytest.mark.xfail(strict=False, reason="SHOULD-FIX: evaluate_mask_and_zones calls zones.opening.sum() (array reduction) inside policy.py")
 def test_policy_does_no_array_arithmetic():
     tree = ast.parse((PKG / "core" / "policy.py").read_text(encoding="utf-8"))
     array_methods = {"sum", "any", "all", "astype", "mean", "nonzero", "count_nonzero", "reshape", "tobytes"}

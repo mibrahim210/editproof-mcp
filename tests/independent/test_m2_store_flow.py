@@ -130,7 +130,6 @@ def test_third_evaluated_candidate_is_refused_and_db_blocks_a_raw_insert(store):
     con.close()
 
 
-@pytest.mark.xfail(strict=False, reason="OBSERVATION (SHOULD-FIX): re-verifying the same candidate consumes attempt 2; see REVIEW M2")
 def test_reverifying_the_same_candidate_does_not_burn_the_second_attempt(store):
     """OBSERVATION: the budget is two evaluated *candidates*; re-checking one candidate is not a new candidate."""
     r = register(store, "syn_bottle__e_band_pixel_tamper")
