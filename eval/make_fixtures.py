@@ -779,6 +779,11 @@ REAL_PLAN = ["v_bg_swap_binary", "v_bg_swap_soft", "v_translate", "v_crop_bg_onl
              "a_jpeg_candidate", "a_tamper_after_approval"]
 
 
+LICENSED_PLAN = ["v_bg_swap_soft", "v_translate", "v_pad", "v_crop_flush_D", "c_one_pixel", "c_color_shift",
+                 "c_crop_through_core", "e_strap_erased", "e_handle_erased", "e_strap_faded_review", "e_edge_fade_local",
+                 "e_soft_edges_no_alpha", "b_pixel_off", "m_omits_strap", "m_comb_tiny_core", "a_jpeg_candidate"]
+
+
 # ----------------------------------------------------------------------------- IO
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -826,6 +831,23 @@ def load_real(root):
         if m.shape != src.shape[:2]:
             print(f"  skip {name}: mask {m.shape} != photo {src.shape[:2]}"); continue
         out.append((f"real_{name}", src, m))
+    return out
+
+
+def load_licensed(root):
+    """<root>/<name>.jpg|png|avif + <root>/<name>_mask.png (see fixtures/licensed/PROVENANCE.md)."""
+    root = Path(root)
+    out = []
+    for f in sorted(root.iterdir()):
+        if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".avif", ".webp") and not f.stem.endswith("_mask"):
+            m = root / f"{f.stem}_mask.png"
+            if not m.exists():
+                continue
+            src = _canon(f)
+            mk = np.asarray(Image.open(m).convert("L"))
+            if mk.shape != src.shape[:2]:
+                print(f"  skip {f.name}: mask {mk.shape} != photo {src.shape[:2]}"); continue
+            out.append((f"licensed_{f.stem}", src, mk))
     return out
 
 
@@ -908,10 +930,24 @@ def _meta():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", help="directory holding <name>/photo.* + <name>/mask.png")
+    ap.add_argument("--licensed", help="directory of licensed stock photos + <name>_mask.png")
     ap.add_argument("--only", help="comma list of source names")
     args = ap.parse_args()
-    labels = {"schema": 1, "config_assumed": "Appendix A constants (own copy)", "synthetic": {}, "real": {}}
-    manifest = {}
+    labels = {"schema": 1, "config_assumed": "Appendix A constants (own copy)", "synthetic": {}, "real": {}, "licensed": {}}
+    if LABELS.exists():  # keep sections that this invocation does not regenerate
+        prev = json.loads(LABELS.read_text())
+        for k in ("real", "licensed"):
+            labels[k] = prev.get(k, {})
+    if args.real:
+        labels["real"] = {}
+    if args.licensed:
+        labels["licensed"] = {}
+    MAN = OUT / "MANIFEST.json"
+    manifest = json.loads(MAN.read_text()) if MAN.exists() else {}
+    drop = ([] if args.only else ["fixtures/synthetic/"]) + (["fixtures/real/"] if args.real else []) + (["fixtures/licensed/"] if args.licensed else [])
+    manifest = {k: v for k, v in manifest.items() if not k.startswith(tuple(drop))}
+    if args.only and LABELS.exists():  # a partial synthetic run must not wipe the committed synthetic labels
+        labels["synthetic"] = json.loads(LABELS.read_text()).get("synthetic", {})
     for mk in SYNTH:
         s = mk()
         if args.only and s["name"] not in args.only.split(","):
@@ -921,10 +957,13 @@ def main():
     if args.real:
         for name, src, mask in load_real(args.real):
             run("real", name, src, mask, None, None, REAL_PLAN, labels, manifest)
+    if args.licensed:
+        for name, src, mask in load_licensed(args.licensed):
+            run("licensed", name, src, mask, None, None, LICENSED_PLAN, labels, manifest)
     LABELS.parent.mkdir(parents=True, exist_ok=True)
     LABELS.write_text(json.dumps(labels, indent=1, sort_keys=True))
     (OUT / "MANIFEST.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
-    n = {k: len(labels[k]) for k in ("synthetic", "real")}
+    n = {k: len(labels[k]) for k in ("synthetic", "real", "licensed")}
     print("fixtures:", n)
 
 

@@ -1,0 +1,25 @@
+{
+ "source": "licensed_bag1",
+ "files": {
+  "candidate": "fixtures/licensed/licensed_bag1__v_crop_flush_D/candidate.png",
+  "alpha_png": "fixtures/licensed/licensed_bag1__v_crop_flush_D/alpha.png",
+  "mask": "fixtures/licensed/sources/licensed_bag1/mask.png",
+  "source": "fixtures/licensed/sources/licensed_bag1/source.png"
+ },
+ "placement": {
+  "canvas": [
+   648,
+   607
+  ],
+  "offset": [
+   -267,
+   -146
+  ]
+ },
+ "background_rgb": [
+  255,
+  255,
+  255
+ ],
+ "alpha_declared": true
+}
