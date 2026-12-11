@@ -14,14 +14,16 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import uvicorn
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 
 from editproof.config import MAX_BODY_BYTES, PACKAGE_VERSION, SEGMENT_MODEL
 from editproof.core.types import EditProofError
-from editproof.io_utils import ImageSource
+from editproof.io_utils import ALLOW_PATH_INPUTS, ImageSource
 from editproof.service import (
     ApproveResponse,
     ComposeCandidateResponse,
@@ -72,7 +74,7 @@ def configure_service(service: EditProofService | None) -> None:
 
 
 def _raise_tool_error(exc: EditProofError) -> None:
-    raise ValueError(f"[{exc.code}] {exc.message}") from exc
+    raise ToolError(f"[{exc.code}] {exc.message}") from exc
 
 
 class HelloResponse(BaseModel):
@@ -406,6 +408,17 @@ def _build_transport_security(public_host: str) -> TransportSecuritySettings:
     )
 
 
+class _DisablePathInputsMiddleware(BaseHTTPMiddleware):
+    """Disable local filesystem `path` ImageSource inputs on the HTTP transport."""
+
+    async def dispatch(self, request: Request, call_next: Any) -> Response:
+        token = ALLOW_PATH_INPUTS.set(False)
+        try:
+            return await call_next(request)
+        finally:
+            ALLOW_PATH_INPUTS.reset(token)
+
+
 def create_http_app(
     *,
     public_host: str | None = None,
@@ -418,12 +431,14 @@ def create_http_app(
         if max_request_body_size is not None
         else int(os.environ.get("MAX_BODY_BYTES", str(DEFAULT_MAX_BODY_BYTES)))
     )
-    return mcp.streamable_http_app(
+    app = mcp.streamable_http_app(
         stateless_http=True,
         max_request_body_size=body_limit,
         transport_security=_build_transport_security(host),
         host=host,
     )
+    app.add_middleware(_DisablePathInputsMiddleware)
+    return app
 
 
 def main() -> None:

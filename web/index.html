@@ -250,8 +250,40 @@
     let currentDetail = null;
     let activeView = "compare";
 
+    const VALID_BADGES = new Set(["Pass", "Review", "Reject", "NotApplicable"]);
+
     function currentWorkspace() {
       return (wsInput.value || "default").trim() || "default";
+    }
+
+    function safeBadgeClass(value) {
+      return VALID_BADGES.has(value) ? `badge badge-${value}` : "badge badge-NotApplicable";
+    }
+
+    function safeLocalUrl(url, prefix) {
+      if (typeof url === "string" && url.startsWith(prefix)) {
+        return url;
+      }
+      return "";
+    }
+
+    function clearEl(el) {
+      while (el.firstChild) {
+        el.removeChild(el.firstChild);
+      }
+    }
+
+    function makeCode(text) {
+      const code = document.createElement("code");
+      code.textContent = String(text ?? "");
+      return code;
+    }
+
+    function makeBadge(text) {
+      const span = document.createElement("span");
+      span.className = safeBadgeClass(String(text));
+      span.textContent = String(text ?? "");
+      return span;
     }
 
     async function loadList() {
@@ -261,22 +293,44 @@
         const res = await fetch(`/api/verifications?workspace=${encodeURIComponent(ws)}`);
         const data = await res.json();
         const items = data.verifications || [];
+        clearEl(listEl);
         if (items.length === 0) {
-          listEl.innerHTML = "<p>No verifications in this workspace yet.</p>";
+          const p = document.createElement("p");
+          p.textContent = "No verifications in this workspace yet.";
+          listEl.appendChild(p);
           return;
         }
-        listEl.innerHTML = "";
         for (const item of items) {
           const div = document.createElement("div");
           div.className = "list-item" + (currentDetail && currentDetail.verification.id === item.verification_id ? " active" : "");
-          div.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="badge badge-${item.verdict}">${item.verdict}</span>
-              <span style="font-size:0.78rem;color:var(--muted);">Attempt ${item.attempt}</span>
-            </div>
-            <div style="margin-top:6px;font-size:0.8rem;"><code>${item.verification_id}</code></div>
-            <div style="font-size:0.76rem;color:var(--muted);">${item.approval_id ? "Approved (" + item.reviewer + ")" : "Not approved"}</div>
-          `;
+
+          const topRow = document.createElement("div");
+          topRow.style.display = "flex";
+          topRow.style.justifyContent = "space-between";
+          topRow.style.alignItems = "center";
+          topRow.appendChild(makeBadge(item.verdict));
+
+          const attSpan = document.createElement("span");
+          attSpan.style.fontSize = "0.78rem";
+          attSpan.style.color = "var(--muted)";
+          attSpan.textContent = `Attempt ${item.attempt}`;
+          topRow.appendChild(attSpan);
+          div.appendChild(topRow);
+
+          const idRow = document.createElement("div");
+          idRow.style.marginTop = "6px";
+          idRow.style.fontSize = "0.8rem";
+          idRow.appendChild(makeCode(item.verification_id));
+          div.appendChild(idRow);
+
+          const statusRow = document.createElement("div");
+          statusRow.style.fontSize = "0.76rem";
+          statusRow.style.color = "var(--muted)";
+          statusRow.textContent = item.approval_id
+            ? `Approved (${item.reviewer})`
+            : "Not approved";
+          div.appendChild(statusRow);
+
           div.onclick = () => selectVerification(item.verification_id);
           listEl.appendChild(div);
         }
@@ -284,7 +338,8 @@
           selectVerification(items[0].verification_id);
         }
       } catch (err) {
-        listEl.textContent = "Failed to load verifications: " + err;
+        clearEl(listEl);
+        listEl.textContent = "Failed to load verifications: " + String(err);
       }
     }
 
@@ -302,28 +357,56 @@
       const stage = document.getElementById("viewerStage");
       const sliderRow = document.getElementById("sliderRow");
       const legend = document.getElementById("overlayLegend");
-      const urls = currentDetail.urls;
+      const urls = currentDetail.urls || {};
 
       sliderRow.style.display = activeView === "compare" ? "flex" : "none";
       legend.style.display = activeView === "overlay" ? "flex" : "none";
+      clearEl(stage);
 
       if (activeView === "compare") {
         const pct = Number(document.getElementById("compareSlider").value);
-        stage.innerHTML = `
-          <div class="compare-wrap">
-            <img src="${urls.original}" alt="Original canonical image" />
-            <div class="compare-after" id="compareAfter" style="clip-path: inset(0 0 0 ${100 - pct}%);">
-              <img src="${urls.candidate}" alt="Candidate edited image" />
-            </div>
-          </div>
-        `;
+        const wrap = document.createElement("div");
+        wrap.className = "compare-wrap";
+
+        const imgOrig = document.createElement("img");
+        imgOrig.src = safeLocalUrl(urls.original, "/artifacts/");
+        imgOrig.alt = "Original canonical image";
+        wrap.appendChild(imgOrig);
+
+        const after = document.createElement("div");
+        after.className = "compare-after";
+        after.id = "compareAfter";
+        after.style.clipPath = `inset(0 0 0 ${100 - pct}%)`;
+
+        const imgCand = document.createElement("img");
+        imgCand.src = safeLocalUrl(urls.candidate, "/artifacts/");
+        imgCand.alt = "Candidate edited image";
+        after.appendChild(imgCand);
+
+        wrap.appendChild(after);
+        stage.appendChild(wrap);
       } else if (activeView === "overlay") {
-        stage.innerHTML = `<img src="${urls.overlay}" alt="Zone overlay" style="max-width:100%;max-height:500px;" />`;
+        const imgOv = document.createElement("img");
+        imgOv.src = safeLocalUrl(urls.overlay, "/artifacts/");
+        imgOv.alt = "Zone overlay";
+        imgOv.style.maxWidth = "100%";
+        imgOv.style.maxHeight = "500px";
+        stage.appendChild(imgOv);
       } else {
-        if (urls.diff) {
-          stage.innerHTML = `<img src="${urls.diff}" alt="Aligned difference view" style="max-width:100%;max-height:500px;" />`;
+        const diffSrc = safeLocalUrl(urls.diff, "/artifacts/");
+        if (diffSrc) {
+          const imgDiff = document.createElement("img");
+          imgDiff.src = diffSrc;
+          imgDiff.alt = "Aligned difference view";
+          imgDiff.style.maxWidth = "100%";
+          imgDiff.style.maxHeight = "500px";
+          stage.appendChild(imgDiff);
         } else {
-          stage.innerHTML = `<div style="color:var(--muted);padding:20px;">No diff image available for this candidate.</div>`;
+          const msg = document.createElement("div");
+          msg.style.color = "var(--muted)";
+          msg.style.padding = "20px";
+          msg.textContent = "No diff image available for this candidate.";
+          stage.appendChild(msg);
         }
       }
     }
@@ -333,19 +416,33 @@
       document.getElementById("detailContent").style.display = "block";
       const v = currentDetail.verification;
       const badge = document.getElementById("verdictBadge");
-      badge.className = `badge badge-${v.verdict}`;
-      badge.textContent = v.verdict;
+      badge.className = safeBadgeClass(v.verdict);
+      badge.textContent = String(v.verdict ?? "");
       document.getElementById("verTitle").textContent = `${v.id} (Attempt ${v.attempt})`;
-      document.getElementById("verMeta").innerHTML = `Config <code>${v.config_version}</code> · Output SHA-256: <code>${v.verified_output_sha256 || "n/a"}</code>`;
+
+      const verMeta = document.getElementById("verMeta");
+      clearEl(verMeta);
+      verMeta.appendChild(document.createTextNode("Config "));
+      verMeta.appendChild(makeCode(v.config_version));
+      verMeta.appendChild(document.createTextNode(" · Output SHA-256: "));
+      verMeta.appendChild(makeCode(v.verified_output_sha256 || "n/a"));
 
       const approveBtn = document.getElementById("approveBtn");
       const approveStatus = document.getElementById("approveStatus");
       const exportJsonBtn = document.getElementById("exportJsonBtn");
       const exportMdBtn = document.getElementById("exportMdBtn");
 
+      clearEl(approveStatus);
       if (currentDetail.approval) {
         approveBtn.disabled = true;
-        approveStatus.innerHTML = `Approved by <strong>${currentDetail.approval.reviewer}</strong> · Approval ID: <code>${currentDetail.approval.id}</code> · Bound hash: <code>${currentDetail.approval.output_sha256}</code>`;
+        approveStatus.appendChild(document.createTextNode("Approved by "));
+        const revStrong = document.createElement("strong");
+        revStrong.textContent = String(currentDetail.approval.reviewer ?? "");
+        approveStatus.appendChild(revStrong);
+        approveStatus.appendChild(document.createTextNode(" · Approval ID: "));
+        approveStatus.appendChild(makeCode(currentDetail.approval.id));
+        approveStatus.appendChild(document.createTextNode(" · Bound hash: "));
+        approveStatus.appendChild(makeCode(currentDetail.approval.output_sha256));
         exportJsonBtn.style.display = "inline-block";
         exportMdBtn.style.display = "inline-block";
       } else if (v.verdict === "Pass") {
@@ -361,16 +458,30 @@
       }
 
       const tbody = document.getElementById("checksBody");
-      tbody.innerHTML = "";
+      clearEl(tbody);
       for (const chk of v.checks) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><code>${chk.check}</code></td>
-          <td><code>${chk.zone}</code></td>
-          <td><span class="badge badge-${chk.result}">${chk.result}</span></td>
-          <td><code>${JSON.stringify(chk.measured)}</code></td>
-          <td>${chk.limitation}</td>
-        `;
+
+        const tdCheck = document.createElement("td");
+        tdCheck.appendChild(makeCode(chk.check));
+        tr.appendChild(tdCheck);
+
+        const tdZone = document.createElement("td");
+        tdZone.appendChild(makeCode(chk.zone));
+        tr.appendChild(tdZone);
+
+        const tdRes = document.createElement("td");
+        tdRes.appendChild(makeBadge(chk.result));
+        tr.appendChild(tdRes);
+
+        const tdMeas = document.createElement("td");
+        tdMeas.appendChild(makeCode(JSON.stringify(chk.measured)));
+        tr.appendChild(tdMeas);
+
+        const tdLim = document.createElement("td");
+        tdLim.textContent = String(chk.limitation ?? "");
+        tr.appendChild(tdLim);
+
         tbody.appendChild(tr);
       }
       renderViewer();
@@ -398,8 +509,9 @@
     document.getElementById("approveBtn").addEventListener("click", async () => {
       if (!currentDetail) return;
       const reviewer = document.getElementById("reviewerInput").value.trim();
+      const approveStatus = document.getElementById("approveStatus");
       if (!reviewer) {
-        document.getElementById("approveStatus").textContent = "Please enter a reviewer name.";
+        approveStatus.textContent = "Please enter a reviewer name.";
         return;
       }
       const ws = currentWorkspace();
@@ -410,7 +522,7 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        document.getElementById("approveStatus").textContent = `Approval failed [${data.code}]: ${data.message}`;
+        approveStatus.textContent = `Approval failed [${data.code}]: ${data.message}`;
         return;
       }
       await selectVerification(currentDetail.verification.id);
@@ -425,8 +537,9 @@
         body: JSON.stringify({ approval_id: currentDetail.approval.id, format }),
       });
       const data = await res.json();
-      if (res.ok && data.report_url) {
-        window.open(data.report_url, "_blank");
+      const reportUrl = safeLocalUrl(data.report_url, "/reports/");
+      if (res.ok && reportUrl) {
+        window.open(reportUrl, "_blank", "noopener");
       }
     }
 

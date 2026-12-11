@@ -125,6 +125,8 @@ def test_segment_preprocess_and_postprocess_contract() -> None:
         "https://localhost/a.png",
         "https://127.0.0.1/a.png",
         "https://10.0.0.1/a.png",
+        "https://100.64.0.1/a.png",
+        "https://100.100.100.200/latest/meta-data",
         "https://169.254.169.254/latest/meta-data",
         "https://192.168.1.10/a.png",
         "https://172.16.0.5/a.png",
@@ -144,6 +146,60 @@ def test_image_source_requires_exactly_one_field() -> None:
         ImageSource()
     with pytest.raises(ValueError):
         ImageSource(path="a.png", url="https://example.com/a.png")
+
+
+def test_A7_agent_soft_mask_triggers_review_and_binary_reports_not_applicable(tmp_path: Path) -> None:
+    """Decision 5: soft agent masks run A.7; strictly binary agent masks report NotApplicable with explicit reason."""
+    svc = EditProofService(Store(tmp_path / "data"))
+    rng = np.random.default_rng(9)
+    rgb = rng.integers(30, 220, size=(120, 120, 3), dtype=np.uint8)
+    src_b64 = base64.b64encode(encode_rgb_png(rgb)).decode("ascii")
+
+    # 1. Soft agent mask (value 160 in 60x60 -> binarises to M, and 100% of M is in [64, 192] -> A.7 Review)
+    reg1 = svc.register_image(source=ImageSource(base64=src_b64), workspace_id="ws_soft")
+    soft = np.zeros((120, 120), dtype=np.uint8)
+    soft[30:90, 30:90] = 160
+    buf_soft = io.BytesIO()
+    Image.fromarray(soft, mode="L").save(buf_soft, format="PNG")
+    seg1 = svc.segment_product(
+        image_id=reg1.image_id,
+        mask_base64=base64.b64encode(buf_soft.getvalue()).decode("ascii"),
+        workspace_id="ws_soft",
+    )
+    assert "ambiguous_boundary" in seg1.flags
+    zon1 = svc.declare_zones(image_id=reg1.image_id, mask_id=seg1.mask_id, workspace_id="ws_soft")
+    cand1 = svc.compose_candidate(
+        image_id=reg1.image_id, zones_id=zon1.zones_id, background_rgb=(255, 255, 255), workspace_id="ws_soft"
+    )
+    ver1 = svc.verify_candidate(
+        image_id=reg1.image_id, zones_id=zon1.zones_id, candidate_id=cand1.candidate_id, workspace_id="ws_soft"
+    )
+    assert ver1.verdict == "Review"
+    a7_soft = next(c for c in ver1.checks if c.check == "A7_segmentation_uncertainty")
+    assert a7_soft.result == "Review"
+
+    # 2. Strictly binary agent mask (values in {0, 255} only) -> A.7 NotApplicable with explicit reason
+    reg2 = svc.register_image(source=ImageSource(base64=src_b64), workspace_id="ws_bin")
+    binary = np.zeros((120, 120), dtype=np.uint8)
+    binary[30:90, 30:90] = 255
+    buf_bin = io.BytesIO()
+    Image.fromarray(binary, mode="L").save(buf_bin, format="PNG")
+    seg2 = svc.segment_product(
+        image_id=reg2.image_id,
+        mask_base64=base64.b64encode(buf_bin.getvalue()).decode("ascii"),
+        workspace_id="ws_bin",
+    )
+    zon2 = svc.declare_zones(image_id=reg2.image_id, mask_id=seg2.mask_id, workspace_id="ws_bin")
+    cand2 = svc.compose_candidate(
+        image_id=reg2.image_id, zones_id=zon2.zones_id, background_rgb=(255, 255, 255), workspace_id="ws_bin"
+    )
+    ver2 = svc.verify_candidate(
+        image_id=reg2.image_id, zones_id=zon2.zones_id, candidate_id=cand2.candidate_id, workspace_id="ws_bin"
+    )
+    assert ver2.verdict == "Pass"
+    a7_bin = next(c for c in ver2.checks if c.check == "A7_segmentation_uncertainty")
+    assert a7_bin.result == "NotApplicable"
+    assert a7_bin.limitation == "binary agent mask: boundary uncertainty not measured"
 
 
 # ---------------------------------------------------------------------------
@@ -285,14 +341,29 @@ async def test_e2e_http_stateless_all_8_tools_and_web_routes(tmp_path: Path) -> 
         time.sleep(0.05)
 
     try:
-        # Connection 1: register_image (stateless HTTP)
+        # 0. Verify local 'path' inputs are disabled on HTTP transport (Decision 6)
+        async with streamable_http_client(f"{base_url}/mcp") as (r0, w0):
+            async with ClientSession(r0, w0) as s0:
+                await s0.initialize()
+                bad_path_res = await s0.call_tool(
+                    "register_image",
+                    {"source": {"path": str(img_path)}, "role": "main", "workspace_id": "ws_http"},
+                )
+                assert bad_path_res.is_error
+                assert "INVALID_INPUT" in bad_path_res.content[0].text
+
+        # Connection 1: register_image via base64 (stateless HTTP)
         async with streamable_http_client(f"{base_url}/mcp") as (r1, w1):
             async with ClientSession(r1, w1) as s1:
                 await s1.initialize()
                 reg = await _call_json(
                     s1,
                     "register_image",
-                    {"source": {"path": str(img_path)}, "role": "main", "workspace_id": "ws_http"},
+                    {
+                        "source": {"base64": base64.b64encode(_img_bytes).decode("ascii")},
+                        "role": "main",
+                        "workspace_id": "ws_http",
+                    },
                 )
 
         # Connection 2 (brand new stateless connection): segment_product finds the image!
@@ -356,7 +427,7 @@ async def test_e2e_http_stateless_all_8_tools_and_web_routes(tmp_path: Path) -> 
                     "verify_artifact",
                     {
                         "approval_id": appr["approval_id"],
-                        "png": {"path": str(cand_file)},
+                        "png": {"base64": base64.b64encode(cand_file.read_bytes()).decode("ascii")},
                         "workspace_id": "ws_http",
                     },
                 )

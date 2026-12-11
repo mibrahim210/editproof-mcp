@@ -19,7 +19,7 @@ from editproof import config
 from editproof.core.canonical import canonicalize_image, encode_rgb_png, sha256_bytes
 from editproof.core.compose import compose_candidate as core_compose_candidate
 from editproof.core.placement import Placement, normalize_placement
-from editproof.core.policy import evaluate_mask_and_zones
+from editproof.core.policy import evaluate_mask_and_zones, evaluate_segmentation_flags
 from editproof.core.report import build_report_data, render_report_json, render_report_markdown
 from editproof.core.types import EditProofError, Finding, Verdict
 from editproof.core.verify import compute_uncertain_fraction, verify_candidate_bytes
@@ -286,10 +286,12 @@ class EditProofService:
             scale_info = seg.scale
 
         zones_preview = compute_zones(soft_mask)
-        _, unc_frac = compute_uncertain_fraction(soft_mask, zones_preview.D)
-        flags: list[str] = []
-        if unc_frac > config.UNCERTAIN_REVIEW_FRACTION:
-            flags.append("ambiguous_boundary")
+        unc_px, unc_frac = compute_uncertain_fraction(soft_mask, zones_preview.D)
+        flags = evaluate_segmentation_flags(
+            d_pixels=zones_preview.area_D,
+            uncertain_pixels=unc_px,
+            uncertain_fraction=unc_frac,
+        )
 
         mask_png = _encode_gray_png(soft_mask)
         mask_sha = sha256_bytes(mask_png)
@@ -481,6 +483,12 @@ class EditProofService:
             )
             target_cand_id = cand_rec["id"]
 
+        # A.7 applies to model masks and any agent mask containing soft values;
+        # strictly binary agent masks (values in {0, 255} only) report NotApplicable with an explicit reason.
+        is_strictly_binary_agent = (
+            msk_rec["source"] == "agent"
+            and bool(np.all((soft_mask == 0) | (soft_mask == 255)))
+        )
         ver_res = verify_candidate_bytes(
             rgb,
             zones,
@@ -488,7 +496,12 @@ class EditProofService:
             placement,
             bg_rgb,  # type: ignore[arg-type]
             alpha_png_bytes=alpha_png_bytes,
-            soft_mask=soft_mask if msk_rec["source"] == "model" else None,
+            soft_mask=None if is_strictly_binary_agent else soft_mask,
+            uncertainty_na_reason=(
+                "binary agent mask: boundary uncertainty not measured"
+                if is_strictly_binary_agent
+                else ""
+            ),
             unsupported_material=unsupported_material,
         )
 

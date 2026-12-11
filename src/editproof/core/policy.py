@@ -588,6 +588,21 @@ def evaluate_segmentation_uncertainty(
     )
 
 
+def evaluate_segmentation_flags(
+    *,
+    d_pixels: int,
+    uncertain_pixels: int | None,
+    uncertain_fraction: float | None,
+) -> list[str]:
+    """Derive segmentation uncertainty flags strictly through policy's A.7 check."""
+    finding = evaluate_segmentation_uncertainty(
+        d_pixels=d_pixels,
+        uncertain_pixels=uncertain_pixels,
+        uncertain_fraction=uncertain_fraction,
+    )
+    return ["ambiguous_boundary"] if finding.result == "Review" else []
+
+
 def evaluate_unsupported_material(*, flagged: bool, reason: str = "") -> Finding:
     """Evaluate A.6 unsupported material (transparent/reflective/fine-detail) flag."""
     if not flagged:

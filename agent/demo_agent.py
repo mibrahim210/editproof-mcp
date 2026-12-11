@@ -37,14 +37,20 @@ async def run_workflow(
     pad: tuple[int, int, int, int] = (16, 16, 16, 16),
     reviewer: str = "demo-merchant",
     workspace_id: str = "default",
+    use_base64: bool = False,
 ) -> dict[str, Any]:
     """Run full EditProof guardrail flow: register -> segment -> zones -> compose -> verify -> approve -> export -> verify_artifact."""
     await session.initialize()
 
+    source_payload = (
+        {"base64": base64.b64encode(image_path.read_bytes()).decode("ascii")}
+        if use_base64
+        else {"path": str(image_path.resolve())}
+    )
     reg = await _call_tool_json(
         session,
         "register_image",
-        {"source": {"path": str(image_path.resolve())}, "role": "main", "workspace_id": workspace_id},
+        {"source": source_payload, "role": "main", "workspace_id": workspace_id},
     )
     image_id = reg["image_id"]
 
@@ -137,6 +143,7 @@ async def _main_async(args: argparse.Namespace) -> None:
                     mask_path=mask_path,
                     reviewer=args.reviewer,
                     workspace_id=args.workspace,
+                    use_base64=True,
                 )
     else:
         async with streamable_http_client(args.url) as (read_stream, write_stream):
@@ -147,6 +154,7 @@ async def _main_async(args: argparse.Namespace) -> None:
                     mask_path=mask_path,
                     reviewer=args.reviewer,
                     workspace_id=args.workspace,
+                    use_base64=True,
                 )
 
     print(json.dumps(result, indent=2))

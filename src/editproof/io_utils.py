@@ -2,18 +2,23 @@
 
 URL rules:
 - HTTPS only
-- No private, loopback, link-local, multicast, reserved, or unspecified IP addresses
+- Allow only globally routable IP addresses (`ipaddress.is_global` after unwrapping
+  IPv4-mapped, 6to4, and NAT64 addresses)
+- Resolve DNS once, validate all returned IPs, then connect to the pinned literal IP
+  while keeping the original hostname for TLS SNI and the HTTP Host header (no DNS rebinding)
 - No redirects (prevents SSRF redirect bypass)
 - Short timeout and strict byte size cap (`MAX_BODY_BYTES`)
+- Local `path` inputs may be disabled on the HTTP transport (`allow_path=False`)
 """
 
 from __future__ import annotations
 
 import base64
+import contextvars
 import ipaddress
 import socket
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
 
 import httpx
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -22,6 +27,12 @@ from editproof.config import MAX_BODY_BYTES
 from editproof.core.types import EditProofError
 
 URL_TIMEOUT_SECONDS: float = 10.0
+_NAT64_WELL_KNOWN_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
+
+# Context variable set to False by HTTP transport middleware; True by default (stdio / direct).
+ALLOW_PATH_INPUTS: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "editproof_allow_path_inputs", default=True
+)
 
 
 class ImageSource(BaseModel):
@@ -41,23 +52,35 @@ class ImageSource(BaseModel):
         return self
 
 
+def _unwrap_ip(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    """Unwrap IPv4-mapped, 6to4, and NAT64 IPv6 addresses to their embedded IPv4 address."""
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            return addr.ipv4_mapped
+        if addr.sixtofour is not None:
+            return addr.sixtofour
+        if addr in _NAT64_WELL_KNOWN_PREFIX:
+            return ipaddress.IPv4Address(int(addr) & 0xFFFFFFFF)
+    return addr
+
+
 def _is_forbidden_ip(ip_str: str) -> bool:
+    """Return True unless the address is strictly globally routable (`is_global`)."""
     try:
-        addr = ipaddress.ip_address(ip_str)
+        addr = _unwrap_ip(ipaddress.ip_address(ip_str))
     except ValueError:
         return True
-    return bool(
-        addr.is_private
-        or addr.is_loopback
-        or addr.is_link_local
-        or addr.is_multicast
-        or addr.is_reserved
-        or addr.is_unspecified
-    )
+    return not bool(addr.is_global)
+
+
+def _format_ip_netloc(ip_str: str, port: int | None) -> str:
+    addr = ipaddress.ip_address(ip_str)
+    host_part = f"[{ip_str}]" if isinstance(addr, ipaddress.IPv6Address) else ip_str
+    return f"{host_part}:{port}" if port is not None else host_part
 
 
 def validate_safe_https_url(url: str) -> str:
-    """Validate that a URL is HTTPS and resolves only to public IP addresses."""
+    """Validate an HTTPS URL, resolve DNS once, verify every IP is_global, and return a pinned-IP URL."""
     parsed = urlparse(url)
     if parsed.scheme.lower() != "https":
         raise EditProofError(
@@ -77,13 +100,16 @@ def validate_safe_https_url(url: str) -> str:
             f"Refusing to fetch private/internal hostname: {hostname!r}.",
         )
 
-    # Check if hostname is an IP literal first
+    port = parsed.port or 443
+    pinned_ip: str
+
+    # Check if hostname is already an IP literal
     try:
         ipaddress.ip_address(lower_host)
     except ValueError:
-        # Resolve DNS and check every returned address
+        # Resolve DNS ONCE and check every returned address
         try:
-            infos = socket.getaddrinfo(hostname, parsed.port or 443, type=socket.SOCK_STREAM)
+            infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
         except OSError as exc:
             raise EditProofError(
                 "INVALID_INPUT", f"Unable to resolve URL hostname {hostname!r}: {exc}"
@@ -95,16 +121,21 @@ def validate_safe_https_url(url: str) -> str:
             if _is_forbidden_ip(ip_str):
                 raise EditProofError(
                     "INVALID_INPUT",
-                    f"Refusing to fetch URL resolving to private/internal address ({ip_str}).",
+                    f"Refusing to fetch URL resolving to non-global address ({ip_str}).",
                 )
+        pinned_ip = str(infos[0][4][0])
     else:
         if _is_forbidden_ip(lower_host):
             raise EditProofError(
                 "INVALID_INPUT",
-                f"Refusing to fetch private/internal IP address: {hostname!r}.",
+                f"Refusing to fetch non-global IP address: {hostname!r}.",
             )
+        pinned_ip = lower_host
 
-    return url
+    pinned_netloc = _format_ip_netloc(pinned_ip, parsed.port)
+    return urlunparse(
+        (parsed.scheme, pinned_netloc, parsed.path, parsed.params, parsed.query, "")
+    )
 
 
 def load_bytes_from_url(
@@ -113,12 +144,18 @@ def load_bytes_from_url(
     max_bytes: int = MAX_BODY_BYTES,
     timeout: float = URL_TIMEOUT_SECONDS,
 ) -> bytes:
-    """Fetch bytes from a validated public HTTPS URL with strict size cap and timeout."""
-    safe_url = validate_safe_https_url(url)
+    """Fetch bytes from a validated public HTTPS URL pinned to its resolved IP (no re-resolve)."""
+    orig_parsed = urlparse(url)
+    orig_host = orig_parsed.hostname or ""
+    host_header = orig_host if orig_parsed.port in (None, 443) else f"{orig_host}:{orig_parsed.port}"
+
+    pinned_url = validate_safe_https_url(url)
     try:
         with httpx.stream(
             "GET",
-            safe_url,
+            pinned_url,
+            headers={"Host": host_header} if host_header else None,
+            extensions={"sni_hostname": orig_host} if orig_host else None,
             timeout=timeout,
             follow_redirects=False,
         ) as resp:
@@ -160,11 +197,11 @@ def load_bytes_from_source(
     source: ImageSource,
     *,
     max_bytes: int = MAX_BODY_BYTES,
+    allow_path: bool | None = None,
 ) -> bytes:
     """Load raw bytes from a validated ImageSource (path, HTTPS URL, or base64)."""
     if source.base64 is not None:
         raw_b64 = source.base64.strip()
-        # Allow optional data URL prefix? No, strict base64 or strip data:image/...;base64,
         if raw_b64.startswith("data:") and ";base64," in raw_b64:
             raw_b64 = raw_b64.split(";base64,", 1)[1]
         if len(raw_b64) > (max_bytes * 4) // 3 + 16:
@@ -187,6 +224,13 @@ def load_bytes_from_source(
         return load_bytes_from_url(source.url, max_bytes=max_bytes)
 
     assert source.path is not None
+    effective_allow_path = ALLOW_PATH_INPUTS.get() if allow_path is None else allow_path
+    if not effective_allow_path:
+        raise EditProofError(
+            "INVALID_INPUT",
+            "Local 'path' image inputs are disabled on the HTTP transport; supply an HTTPS 'url' or 'base64' payload.",
+        )
+
     p = Path(source.path)
     if not p.is_file():
         raise EditProofError("INVALID_INPUT", f"File not found: {source.path!r}.")

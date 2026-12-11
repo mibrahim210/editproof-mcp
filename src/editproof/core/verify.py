@@ -223,6 +223,7 @@ def verify_candidate_bytes(
     alpha_png_bytes: bytes | None = None,
     soft_mask: np.ndarray | None = None,
     uncertain_fraction: float | None = None,
+    uncertainty_na_reason: str = "",
     unsupported_material: bool = False,
     unsupported_material_reason: str = "",
 ) -> VerificationResult:
@@ -273,6 +274,7 @@ def verify_candidate_bytes(
                 d_pixels=zones.area_D,
                 uncertain_pixels=None,
                 uncertain_fraction=None,
+                reason_if_na=uncertainty_na_reason,
             )
         )
 
