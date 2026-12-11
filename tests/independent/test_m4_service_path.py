@@ -43,9 +43,6 @@ def _run(svc, fid):
 @pytest.mark.parametrize("fid", sorted(k for k in LABELS if not k.endswith("a_jpeg_candidate")))
 def test_tool_path_matches_label(svc, fid):
     exp = LABELS[fid]
-    if exp.get("assumes_soft_agent_mask"):
-        pytest.xfail("label assumes a grayscale agent mask is used as the A.7 soft mask; service.py passes soft_mask only "
-                     "for source=='model' (see REVIEW M4)")
     r = _run(svc, fid)
     assert r.verdict == exp["expected_verdict"], (fid, exp["expected_reason"], [(c.check, c.result) for c in r.checks if c.result in ("Review", "Reject")])
 
