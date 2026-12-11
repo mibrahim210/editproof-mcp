@@ -73,7 +73,7 @@ def evaluate_mask_and_zones(zones: ZoneMap) -> list[Finding]:
             measured={
                 "area_C": zones.area_C,
                 "r_core_px": zones.r_core_px,
-                "opening_area": int(zones.opening.sum()),
+                "opening_area": zones.area_opening,
             },
             threshold={"min_area_C": 1},
             method="zero-padded Euclidean distance transform erosion (A.2); empty-core guard sets opening = empty",

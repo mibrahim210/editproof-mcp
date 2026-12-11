@@ -573,7 +573,31 @@ class Store:
         sandbox_run_id: str | None = None,
         fallback_used: bool = False,
     ) -> dict[str, Any]:
-        self.get_candidate(candidate_id, workspace_id=workspace_id)
+        cand = self.get_candidate(candidate_id, workspace_id=workspace_id)
+
+        # Idempotent re-verification: re-verifying the same candidate_id or a candidate
+        # with identical output bytes for the same (image_id, zones_id) returns the
+        # existing verification without consuming another attempt.
+        with self._connect() as conn:
+            existing = conn.execute(
+                """
+                SELECT v.* FROM verification v
+                JOIN candidate c ON c.id = v.candidate_id
+                WHERE v.workspace_id = ?
+                  AND v.image_id = ?
+                  AND v.zones_id = ?
+                  AND (v.candidate_id = ? OR c.file_sha256 = ?)
+                ORDER BY v.attempt ASC
+                LIMIT 1
+                """,
+                (workspace_id, image_id, zones_id, candidate_id, cand["file_sha256"]),
+            ).fetchone()
+            if existing is not None:
+                d = dict(existing)
+                d["checks"] = json.loads(d["checks_json"])
+                d["fallback_used"] = bool(d["fallback_used"])
+                return d
+
         verification_id = new_id("ver")
         diff_artifact_id: str | None = None
         if diff_png_bytes is not None:
@@ -586,7 +610,7 @@ class Store:
         try:
             with self._connect() as conn:
                 row = conn.execute(
-                    "SELECT COUNT(*) AS cnt FROM verification WHERE image_id = ?",
+                    "SELECT COUNT(DISTINCT candidate_id) AS cnt FROM verification WHERE image_id = ?",
                     (image_id,),
                 ).fetchone()
                 next_attempt = int(row["cnt"]) + 1

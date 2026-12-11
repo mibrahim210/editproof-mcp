@@ -28,6 +28,14 @@ models_cache/
 weights/
 *.onnx
 
+# Local real-photo fixtures
+fixtures/*.jpg
+fixtures/*.jpeg
+fixtures/*.png
+fixtures/*.webp
+!fixtures/.gitkeep
+eval/fixtures/real/
+
 # OS / editor
 .DS_Store
 Thumbs.db

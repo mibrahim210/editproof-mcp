@@ -13,6 +13,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from editproof.config import PACKAGE_VERSION
 from editproof.core.canonical import sha256_bytes
 from editproof.store import DEFAULT_WORKSPACE_ID, Store
 
@@ -30,6 +31,7 @@ class ReportData(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     report_schema_version: str
+    verifier_version: str
     generated_at: str
     workspace_id: str
     config_version: str
@@ -75,6 +77,7 @@ def build_report_data(
 
     return ReportData(
         report_schema_version=REPORT_SCHEMA_VERSION,
+        verifier_version=f"{PACKAGE_VERSION}+{ver['config_version']}",
         generated_at=datetime.now(timezone.utc).isoformat(),
         workspace_id=workspace_id,
         config_version=ver["config_version"],
@@ -118,7 +121,7 @@ def build_report_data(
             "placement": cand["placement"],
             "background_rgb": cand["background_rgb"],
             "alpha_sha256": cand["alpha_sha256"],
-            "output_sha256": cand["output_sha256"],
+            "output_sha256": ver["verified_output_sha256"],
             "file_sha256": cand["file_sha256"],
         },
         verification={
@@ -153,6 +156,7 @@ def render_report_markdown(report: ReportData) -> tuple[bytes, str]:
         f"- **Approved Output SHA-256:** `{report.approval['output_sha256']}`",
         f"- **Reviewer:** `{report.approval['reviewer']}` at `{report.approval['approved_at']}`",
         f"- **Config Version:** `{report.config_version}`",
+        f"- **Verifier Version:** `{report.verifier_version}`",
         f"- **Backend:** `{report.verification['backend']}` (fallback: `{report.verification['fallback_used']}`)",
         "",
         "## Source Image",

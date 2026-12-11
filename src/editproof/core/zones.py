@@ -64,6 +64,7 @@ class ZoneMap:
     area_D: int
     area_band: int
     area_background: int
+    area_opening: int
     hash_M: str
     hash_core: str
     hash_band: str
@@ -222,6 +223,7 @@ def compute_zones(
         area_D=int(np.count_nonzero(D)),
         area_band=int(np.count_nonzero(band)),
         area_background=int(np.count_nonzero(background)),
+        area_opening=int(np.count_nonzero(opening)),
         hash_M=_hash_bool_mask(M, "M"),
         hash_core=_hash_bool_mask(C, "core"),
         hash_band=_hash_bool_mask(band, "band"),

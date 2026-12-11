@@ -287,37 +287,75 @@ def test_store_wal_mode_and_workspace_isolation(tmp_path: Path) -> None:
 
 
 def test_A9_third_candidate_raises_attempt_limit(tmp_path: Path) -> None:
-    """Tech Stack §8: Third candidate for the same image -> ATTEMPT_LIMIT."""
+    """Tech Stack §8: Re-verifying same candidate is idempotent; 3rd distinct candidate -> ATTEMPT_LIMIT."""
     store = Store(tmp_path / "data")
     img_id, zon_id, rgb, zones = _register_scene_in_store(store)
     placement = normalize_placement(120, 120)
 
-    for attempt_num in (1, 2):
-        cand = compose_candidate(rgb, zones, placement, (255, 255, 255))
-        c_rec = store.save_candidate(
-            image_id=img_id,
-            zones_id=zon_id,
-            placement=placement.model_dump(),
-            background_rgb=(255, 255, 255),
-            candidate_png_bytes=cand.png_bytes,
-            output_sha256=cand.output_sha256,
-            file_sha256=cand.file_sha256,
-            alpha_png_bytes=_encode_gray_png(cand.alpha),
-            alpha_sha256=cand.alpha_sha256,
-        )
-        ver_res = verify_candidate_bytes(rgb, zones, cand.png_bytes, placement, (255, 255, 255), alpha=cand.alpha)
-        v_rec = store.record_verification(
-            candidate_id=c_rec["id"],
-            image_id=img_id,
-            zones_id=zon_id,
-            verdict=ver_res.verdict,
-            checks=ver_res.checks,
-            config_version=ver_res.config_version,
-            verified_output_sha256=ver_res.verified_output_sha256,
-        )
-        assert v_rec["attempt"] == attempt_num
+    # Attempt 1
+    cand1 = compose_candidate(rgb, zones, placement, (255, 255, 255))
+    c1_rec = store.save_candidate(
+        image_id=img_id,
+        zones_id=zon_id,
+        placement=placement.model_dump(),
+        background_rgb=(255, 255, 255),
+        candidate_png_bytes=cand1.png_bytes,
+        output_sha256=cand1.output_sha256,
+        file_sha256=cand1.file_sha256,
+        alpha_png_bytes=_encode_gray_png(cand1.alpha),
+        alpha_sha256=cand1.alpha_sha256,
+    )
+    ver1 = verify_candidate_bytes(rgb, zones, cand1.png_bytes, placement, (255, 255, 255), alpha=cand1.alpha)
+    v1_rec = store.record_verification(
+        candidate_id=c1_rec["id"],
+        image_id=img_id,
+        zones_id=zon_id,
+        verdict=ver1.verdict,
+        checks=ver1.checks,
+        config_version=ver1.config_version,
+        verified_output_sha256=ver1.verified_output_sha256,
+    )
+    assert v1_rec["attempt"] == 1
 
-    # 3rd evaluated candidate must raise ATTEMPT_LIMIT
+    # Re-verifying the same candidate_id is idempotent and does NOT consume attempt 2
+    v1_again = store.record_verification(
+        candidate_id=c1_rec["id"],
+        image_id=img_id,
+        zones_id=zon_id,
+        verdict=ver1.verdict,
+        checks=ver1.checks,
+        config_version=ver1.config_version,
+        verified_output_sha256=ver1.verified_output_sha256,
+    )
+    assert v1_again["id"] == v1_rec["id"]
+    assert v1_again["attempt"] == 1
+
+    # Attempt 2 (distinct output bytes)
+    cand2 = compose_candidate(rgb, zones, placement, (250, 250, 250))
+    c2_rec = store.save_candidate(
+        image_id=img_id,
+        zones_id=zon_id,
+        placement=placement.model_dump(),
+        background_rgb=(250, 250, 250),
+        candidate_png_bytes=cand2.png_bytes,
+        output_sha256=cand2.output_sha256,
+        file_sha256=cand2.file_sha256,
+        alpha_png_bytes=_encode_gray_png(cand2.alpha),
+        alpha_sha256=cand2.alpha_sha256,
+    )
+    ver2 = verify_candidate_bytes(rgb, zones, cand2.png_bytes, placement, (250, 250, 250), alpha=cand2.alpha)
+    v2_rec = store.record_verification(
+        candidate_id=c2_rec["id"],
+        image_id=img_id,
+        zones_id=zon_id,
+        verdict=ver2.verdict,
+        checks=ver2.checks,
+        config_version=ver2.config_version,
+        verified_output_sha256=ver2.verified_output_sha256,
+    )
+    assert v2_rec["attempt"] == 2
+
+    # 3rd distinct evaluated candidate must raise ATTEMPT_LIMIT
     cand3 = compose_candidate(rgb, zones, placement, (240, 240, 240))
     c3_rec = store.save_candidate(
         image_id=img_id,
@@ -434,7 +472,9 @@ def test_approval_binding_verify_artifact_and_report(tmp_path: Path) -> None:
 
     parsed = json.loads(json_bytes.decode("utf-8"))
     assert parsed["config_version"] == CONFIG_VERSION
+    assert CONFIG_VERSION in parsed["verifier_version"]
     assert parsed["approval"]["output_sha256"] == appr.output_sha256
+    assert parsed["candidate"]["output_sha256"] == appr.output_sha256
     assert parsed["zones"]["r_core_px"] == zones.r_core_px
     assert parsed["zones"]["r_band_px"] == zones.r_band_px
     assert len(parsed["attempt_history"]) == 2
