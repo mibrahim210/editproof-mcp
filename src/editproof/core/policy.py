@@ -313,3 +313,299 @@ def evaluate_background_equality(
         method="exact uint8 RGB equality against target background colour on all canvas pixels outside shifted D (§6.2)",
         limitation="Checks pixels outside shifted D only; edge-band blending is checked separately.",
     )
+
+
+def evaluate_alpha_format(*, ok: bool, alpha_source: str, detail: str) -> Finding:
+    """Evaluate alpha map availability, decoding, and dimensions (B.2, A.4)."""
+    return Finding(
+        check="alpha_format",
+        zone="band",
+        result="Pass" if ok else "Reject",
+        measured={"alpha_source": alpha_source, "detail": detail},
+        threshold={"required_dtype": "uint8", "matches_source_shape": True},
+        method="Validate supplied alpha array/PNG or construct binary fallback alpha from M (B.2)",
+        limitation="When no alpha_png is supplied, B.2 assumes binary alpha (255 in M, 0 outside M); undeclared soft edges will fail band recomputation.",
+    )
+
+
+def evaluate_alpha_contract(
+    *,
+    core_violations: int | None,
+    bg_violations: int | None,
+    alpha_source: str,
+    reason_if_na: str = "",
+) -> Finding:
+    """Evaluate A.4 contract: alpha == 255 everywhere in C and alpha == 0 everywhere outside D."""
+    if core_violations is None or bg_violations is None:
+        return Finding(
+            check="alpha_zone_contract",
+            zone="band",
+            result="NotApplicable",
+            measured={
+                "core_violations": None,
+                "bg_violations": None,
+                "alpha_source": alpha_source,
+            },
+            threshold={"core_alpha": 255, "background_alpha": 0, "max_violations": 0},
+            method="Verify alpha == 255 in C and alpha == 0 outside D (A.4)",
+            limitation=reason_if_na or "Skipped because alpha map could not be decoded.",
+        )
+    ok = (core_violations == 0) and (bg_violations == 0)
+    return Finding(
+        check="alpha_zone_contract",
+        zone="band",
+        result="Pass" if ok else "Reject",
+        measured={
+            "core_violations": core_violations,
+            "bg_violations": bg_violations,
+            "alpha_source": alpha_source,
+        },
+        threshold={"core_alpha": 255, "background_alpha": 0, "max_violations": 0},
+        method="Verify alpha == 255 in C and alpha == 0 outside D (A.4)",
+        limitation="Confirms alpha respects zone boundaries only; does not prove alpha preserves thin structures inside M \\ C.",
+    )
+
+
+def evaluate_band_recomputation(
+    *,
+    band_pixels: int,
+    mismatched_pixels: int | None,
+    max_channel_diff: int | None,
+    alpha_source: str,
+    reason_if_na: str = "",
+) -> Finding:
+    """Evaluate exact integer compositing recomputation inside edge band D \\ C (§6.2, B.2)."""
+    if mismatched_pixels is None or band_pixels == 0:
+        return Finding(
+            check="band_recomputation",
+            zone="band",
+            result="NotApplicable",
+            measured={
+                "band_pixels": band_pixels,
+                "mismatched_pixels": None,
+                "alpha_source": alpha_source,
+            },
+            threshold={"max_mismatched_pixels": 0, "max_channel_diff": 0},
+            method="Independent uint32 recomputation floor((alpha*src + (255-alpha)*bg + 127)/255) on band D \\ C (§6.2)",
+            limitation=reason_if_na or "Skipped because edge band is empty or candidate/alpha could not be aligned.",
+        )
+    return Finding(
+        check="band_recomputation",
+        zone="band",
+        result="Pass" if mismatched_pixels == 0 else "Reject",
+        measured={
+            "band_pixels": band_pixels,
+            "mismatched_pixels": mismatched_pixels,
+            "max_channel_diff": max_channel_diff,
+            "alpha_source": alpha_source,
+        },
+        threshold={"max_mismatched_pixels": 0, "max_channel_diff": 0},
+        method="Independent uint32 recomputation floor((alpha*src + (255-alpha)*bg + 127)/255) on band D \\ C (§6.2)",
+        limitation="Recomputation proves the editor followed the declared alpha map; it never proves the alpha map preserved the product (Principle 3).",
+    )
+
+
+def evaluate_zero_alpha_removal(
+    *,
+    thin_region_stats: list[dict[str, object]] | None,
+    m_component_stats: list[dict[str, object]] | None,
+    reason_if_na: str = "",
+) -> Finding:
+    """Evaluate A.4 row 1: any thin region T_i or M component with alpha == 0 on > 25% -> Reject."""
+    if thin_region_stats is None or m_component_stats is None:
+        return Finding(
+            check="A4_zero_alpha_removal",
+            zone="thin_region",
+            result="NotApplicable",
+            measured={"thin_regions": None, "m_components": None},
+            threshold={"max_zero_alpha_fraction": config.THIN_ZERO_ALPHA_REJECT_FRACTION},
+            method="Fraction of alpha == 0 pixels per thin region T_i and per 8-connected component of M (A.4)",
+            limitation=reason_if_na or "Skipped because mask is empty or alpha could not be decoded.",
+        )
+
+    if len(thin_region_stats) == 0 and len(m_component_stats) == 0:
+        return Finding(
+            check="A4_zero_alpha_removal",
+            zone="thin_region",
+            result="NotApplicable",
+            measured={"thin_region_count": 0, "m_component_count": 0},
+            threshold={"max_zero_alpha_fraction": config.THIN_ZERO_ALPHA_REJECT_FRACTION},
+            method="Fraction of alpha == 0 pixels per thin region T_i and per 8-connected component of M (A.4)",
+            limitation="No thin regions or M components present (empty mask already rejected).",
+        )
+
+    offending_thin = [
+        s for s in thin_region_stats
+        if float(s["zero_fraction"]) > config.THIN_ZERO_ALPHA_REJECT_FRACTION
+    ]
+    offending_m = [
+        s for s in m_component_stats
+        if float(s["zero_fraction"]) > config.THIN_ZERO_ALPHA_REJECT_FRACTION
+    ]
+    max_thin_frac = max((float(s["zero_fraction"]) for s in thin_region_stats), default=0.0)
+    max_m_frac = max((float(s["zero_fraction"]) for s in m_component_stats), default=0.0)
+
+    result: CheckResult = "Reject" if (offending_thin or offending_m) else "Pass"
+    return Finding(
+        check="A4_zero_alpha_removal",
+        zone="thin_region",
+        result=result,
+        measured={
+            "max_thin_zero_fraction": round(max_thin_frac, 6),
+            "max_m_component_zero_fraction": round(max_m_frac, 6),
+            "offending_thin_regions": offending_thin,
+            "offending_m_components": offending_m,
+        },
+        threshold={"max_zero_alpha_fraction": config.THIN_ZERO_ALPHA_REJECT_FRACTION},
+        method="Fraction of alpha == 0 pixels per thin region T_i and per 8-connected component of M (A.4)",
+        limitation="Only protects thin structures and components present in declared mask M; product parts omitted from M cannot be checked.",
+    )
+
+
+def evaluate_thin_low_alpha(
+    *,
+    thin_region_stats: list[dict[str, object]] | None,
+    reason_if_na: str = "",
+) -> Finding:
+    """Evaluate A.4 row 2: any thin region T_i with alpha < 128 on > 10% -> Review."""
+    if thin_region_stats is None or len(thin_region_stats) == 0:
+        return Finding(
+            check="A4_thin_low_alpha",
+            zone="thin_region",
+            result="NotApplicable",
+            measured={"thin_region_count": 0 if thin_region_stats is not None else None},
+            threshold={
+                "low_alpha_threshold": config.LOW_ALPHA_THRESHOLD,
+                "max_low_alpha_fraction": config.THIN_LOW_ALPHA_REVIEW_FRACTION,
+            },
+            method="Fraction of alpha < 128 pixels per thin region T_i (A.4)",
+            limitation=reason_if_na or "No thin regions >= thin_min_px detected in M.",
+        )
+
+    offending = [
+        s for s in thin_region_stats
+        if float(s["low_fraction"]) > config.THIN_LOW_ALPHA_REVIEW_FRACTION
+    ]
+    max_low_frac = max(float(s["low_fraction"]) for s in thin_region_stats)
+    result: CheckResult = "Review" if offending else "Pass"
+    return Finding(
+        check="A4_thin_low_alpha",
+        zone="thin_region",
+        result=result,
+        measured={
+            "thin_region_count": len(thin_region_stats),
+            "max_thin_low_fraction": round(max_low_frac, 6),
+            "offending_thin_regions": offending,
+        },
+        threshold={
+            "low_alpha_threshold": config.LOW_ALPHA_THRESHOLD,
+            "max_low_alpha_fraction": config.THIN_LOW_ALPHA_REVIEW_FRACTION,
+        },
+        method="Fraction of alpha < 128 pixels per thin region T_i (A.4)",
+        limitation="Flags faded thin structures for human review; does not cover parts absent from declared mask M.",
+    )
+
+
+def evaluate_m_low_alpha(
+    *,
+    m_pixels: int,
+    low_alpha_pixels: int | None,
+    reason_if_na: str = "",
+) -> Finding:
+    """Evaluate A.4 row 3: alpha < 128 on > 2% of all pixels of M -> Review."""
+    if low_alpha_pixels is None or m_pixels == 0:
+        return Finding(
+            check="A4_mask_low_alpha",
+            zone="mask",
+            result="NotApplicable",
+            measured={"area_M": m_pixels, "low_alpha_pixels": None},
+            threshold={
+                "low_alpha_threshold": config.LOW_ALPHA_THRESHOLD,
+                "max_low_alpha_fraction": config.M_LOW_ALPHA_REVIEW_FRACTION,
+            },
+            method="Fraction of alpha < 128 pixels over declared mask M (A.4)",
+            limitation=reason_if_na or "Skipped because M is empty or alpha could not be decoded.",
+        )
+    frac = low_alpha_pixels / m_pixels
+    result: CheckResult = "Review" if frac > config.M_LOW_ALPHA_REVIEW_FRACTION else "Pass"
+    return Finding(
+        check="A4_mask_low_alpha",
+        zone="mask",
+        result=result,
+        measured={
+            "area_M": m_pixels,
+            "low_alpha_pixels": low_alpha_pixels,
+            "low_alpha_fraction": round(frac, 6),
+        },
+        threshold={
+            "low_alpha_threshold": config.LOW_ALPHA_THRESHOLD,
+            "max_low_alpha_fraction": config.M_LOW_ALPHA_REVIEW_FRACTION,
+        },
+        method="Fraction of alpha < 128 pixels over declared mask M (A.4)",
+        limitation="Global fraction inside M; localised fade on a small thin feature is caught separately by A4_thin_low_alpha.",
+    )
+
+
+def evaluate_segmentation_uncertainty(
+    *,
+    d_pixels: int,
+    uncertain_pixels: int | None,
+    uncertain_fraction: float | None,
+    reason_if_na: str = "",
+) -> Finding:
+    """Evaluate A.7: fraction of 64 <= soft_mask <= 192 within D > 15% -> Review."""
+    if uncertain_fraction is None or d_pixels == 0:
+        return Finding(
+            check="A7_segmentation_uncertainty",
+            zone="mask",
+            result="NotApplicable",
+            measured={"d_pixels": d_pixels, "uncertain_pixels": uncertain_pixels, "uncertain_fraction": None},
+            threshold={
+                "uncertain_range": [config.UNCERTAIN_LOW, config.UNCERTAIN_HIGH],
+                "max_uncertain_fraction": config.UNCERTAIN_REVIEW_FRACTION,
+            },
+            method="Fraction of pixels with 64 <= soft_mask <= 192 within D (A.7)",
+            limitation=reason_if_na or "No soft mask / uncertainty measurement supplied (e.g., binary agent mask).",
+        )
+    result: CheckResult = (
+        "Review" if uncertain_fraction > config.UNCERTAIN_REVIEW_FRACTION else "Pass"
+    )
+    return Finding(
+        check="A7_segmentation_uncertainty",
+        zone="mask",
+        result=result,
+        measured={
+            "d_pixels": d_pixels,
+            "uncertain_pixels": uncertain_pixels,
+            "uncertain_fraction": round(uncertain_fraction, 6),
+        },
+        threshold={
+            "uncertain_range": [config.UNCERTAIN_LOW, config.UNCERTAIN_HIGH],
+            "max_uncertain_fraction": config.UNCERTAIN_REVIEW_FRACTION,
+        },
+        method="Fraction of pixels with 64 <= soft_mask <= 192 within D (A.7)",
+        limitation="Measures soft-mask ambiguity only; confident-but-wrong masks are not detected by this check.",
+    )
+
+
+def evaluate_unsupported_material(*, flagged: bool, reason: str = "") -> Finding:
+    """Evaluate A.6 unsupported material (transparent/reflective/fine-detail) flag."""
+    if not flagged:
+        return Finding(
+            check="A6_unsupported_material",
+            zone="mask",
+            result="NotApplicable",
+            measured={"flagged": False},
+            threshold={"flagged_triggers_review": True},
+            method="Agent or reviewer declaration of transparent, reflective, or very fine-detail product (§6.3, A.6)",
+            limitation="Not flagged; automatic material classification is out of MVP scope.",
+        )
+    return Finding(
+        check="A6_unsupported_material",
+        zone="mask",
+        result="Review",
+        measured={"flagged": True, "reason": reason or "Unsupported material declared"},
+        threshold={"flagged_triggers_review": True},
+        method="Agent or reviewer declaration of transparent, reflective, or very fine-detail product (§6.3, A.6)",
+        limitation="Transparent, reflective, or very fine-detail products require human review.",
+    )
