@@ -103,7 +103,8 @@ def test_no_legacy_name_in_public_files() -> None:
     repo_root = Path(__file__).resolve().parent.parent
     forbidden = (
         "shelf" + "ready",
-        "siev" + "axis",
+        "sieva" + "xis",
+        "omni" + "brand",
     )
     skip_dirs = {
         "_internal",
@@ -112,12 +113,13 @@ def test_no_legacy_name_in_public_files() -> None:
         "__pycache__",
         ".pytest_cache",
         ".hypothesis",
-        "data",
     }
     for path in repo_root.rglob("*"):
         if not path.is_file():
             continue
         rel_parts = path.relative_to(repo_root).parts
+        if rel_parts and rel_parts[0] == "data":
+            continue
         if any(part in skip_dirs for part in rel_parts):
             continue
         try:
