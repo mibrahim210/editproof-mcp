@@ -17,7 +17,11 @@ from editproof.core.verify import verify_candidate_bytes
 from editproof.core.zones import compute_zones
 
 EVAL = Path(__file__).resolve().parents[2] / "eval"
-LABELS = json.loads((EVAL / "labels" / "expected.json").read_text())["synthetic"]
+_ALL = json.loads((EVAL / "labels" / "expected.json").read_text())
+LABELS = dict(_ALL["synthetic"])
+_REAL_DIR = EVAL / "fixtures" / "real"
+if _REAL_DIR.exists():  # real photos are not committed; the tests run only where they are present
+    LABELS.update(_ALL["real"])
 M1_REASONS = {"none", "core_pixel_mismatch", "background_mismatch", "D_not_inside_canvas", "empty_core",
               "canvas_size_mismatch", "format_policy_not_png", "tiny_core", "oversized_band"}
 IN_SCOPE = sorted(k for k, v in LABELS.items() if v["expected_reason"] in M1_REASONS)
@@ -26,7 +30,8 @@ _cache = {}
 
 
 def _load(fid):
-    d = json.loads((EVAL / "fixtures" / "synthetic" / fid / "fixture.json").read_text())
+    origin = "real" if fid.startswith("real_") else "synthetic"
+    d = json.loads((EVAL / "fixtures" / origin / fid / "fixture.json").read_text())
     f = d["files"]
     key = f["source"]
     if key not in _cache:

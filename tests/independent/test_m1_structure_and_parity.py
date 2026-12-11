@@ -70,7 +70,7 @@ def test_radii_rule_is_exact_integer_half_up():
 
 
 def test_thin_min_is_exact_integer_half_up():
-    for h, w in [(10, 10), (500, 500), (1500, 1200), (1234, 4000), (4096, 4096), (777, 1111)]:
+    for h, w in [(100, 100), (500, 500), (1500, 1200), (1234, 4000), (4096, 4096), (777, 1111)]:
         exp = max(25, (2 * h * w + 50000) // 100000)
         z = compute_zones(np.pad(np.ones((h - 40, w - 40), np.uint8) * 255, 20))
         assert z.thin_min_px == exp, (h, w)
