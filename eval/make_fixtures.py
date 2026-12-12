@@ -587,6 +587,34 @@ def e_strap_faded_review(c):
              baseline_recompute_only_passes=True)
 
 
+# Wide straps/handles (they have a core, so they are NOT thin regions): explicit regions in working-copy pixels
+# (x0, y0, x1, y1), one per photo that has such a part. The region is intersected with the declared mask.
+WIDE_STRAP_BOX = {
+    # dark shoulder strap hanging at the lower left of the backpack, ~25 px wide
+    "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash": (55, 990, 135, 1100),
+}
+
+
+@recipe
+def c_wide_strap_faded_core(c):
+    box = WIDE_STRAP_BOX.get(c.name)
+    if box is None:
+        return None
+    x0, y0, x1, y1 = box
+    reg = np.zeros_like(c.M)
+    reg[y0:y1, x0:x1] = True
+    reg &= c.M
+    if (reg & c.Z["C"]).sum() < 500:
+        return None
+    a = c.soft_alpha().copy()
+    a[reg] = 60  # includes core pixels: alpha must be 255 inside C
+    return F(c, "c_wide_strap_faded_core", "core_damage", "core", True, "Reject", "alpha_contract_violation",
+             c.honest(WARM, *c.ident, a), *c.ident, WARM, a,
+             intent="alpha 60 over a WIDE strap (it has a core, so it is not a thin region); alpha != 255 inside the "
+                    "core -> Reject by the alpha contract and by exact core equality (unlike a faded thin strap, "
+                    "which is only a Review)")
+
+
 @recipe
 def e_strap_faded_below_threshold(c):
     t = c.attached_thin()
@@ -783,8 +811,8 @@ REAL_PLAN = ["v_bg_swap_binary", "v_bg_swap_soft", "v_translate", "v_crop_bg_onl
 
 
 LICENSED_PLAN = ["v_bg_swap_soft", "v_translate", "v_pad", "v_crop_flush_D", "c_one_pixel", "c_color_shift",
-                 "c_crop_through_core", "e_strap_erased", "e_handle_erased", "e_strap_faded_review", "e_edge_fade_local",
-                 "e_soft_edges_no_alpha", "b_pixel_off", "m_omits_strap", "m_comb_tiny_core", "a_jpeg_candidate"]
+                 "c_crop_through_core", "c_wide_strap_faded_core", "e_strap_erased", "e_handle_erased", "e_strap_faded_review",
+                 "e_edge_fade_local", "e_soft_edges_no_alpha", "b_pixel_off", "m_omits_strap", "m_comb_tiny_core", "a_jpeg_candidate"]
 
 
 # ----------------------------------------------------------------------------- IO
