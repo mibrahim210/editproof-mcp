@@ -115,6 +115,14 @@ Tools exchange opaque IDs (`img_…`, `msk_…`, `zon_…`, `cand_…`, `ver_…
 - URL fetching on `register_image` / `verify_candidate` / `verify_artifact` enforces HTTPS only, resolves DNS once, allows only globally routable IPs (`is_global`), disables redirects, and caps downloads at 16 MiB.
 - No secrets are stored in code, logs, or reports; copy `.env.example` to `.env` for local overrides.
 
+### Optional sandbox backend (Sandcovery)
+
+- Verification runs in-process by default (`VERIFY_BACKEND=local`).
+- Setting `VERIFY_BACKEND=sandcovery` (with `SANDCOVERY_API_KEY` in the server environment) runs the pinned verifier inside an ephemeral Sandcovery sandbox (`egress=deny_all`, single overall 30 s deadline).
+- On transport, timeout, or sandbox-lifecycle failures, the server returns `SANDBOX_UNAVAILABLE` with no verdict issued unless `VERIFY_FALLBACK=local` is set (in which case fallback to local execution is disclosed in the report). Verifier errors raised inside the sandbox are returned as structured errors and never fall back to host decoding.
+- **Host hash check:** When the sandbox returns a non-null `verified_output_sha256`, the host decodes the candidate PNG once solely to verify that the remote hash matches the host's canonical hash of the candidate.
+- *Status:* Live Sandcovery parity has not yet been executed in this repository (no `SANDCOVERY_API_KEY` in the test environment); protocol, deadline, error-handling, and runner-script parity are tested locally.
+
 ---
 
 ## Licensed photo credits

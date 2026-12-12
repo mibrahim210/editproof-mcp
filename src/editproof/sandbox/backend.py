@@ -4,12 +4,18 @@ Contract:
 - `VERIFY_BACKEND`: `local` (default) or `sandcovery`
 - `VERIFY_FALLBACK`: `none` (default) or `local`
 - `SANDCOVERY_API_KEY`: server-side env var only (never hardcoded, logged, or returned)
-- Single overall 30 s deadline per verification across create, uploads, exec, and read
+- Single overall 30 s deadline per verification across create, uploads, exec, and read,
+  scaling each Sandcovery HTTP call timeout to the remaining budget
   (sandbox destruction is still attempted in `finally` even after deadline expiry)
-- Verifier errors inside the sandbox are returned as structured data (`{"error": code, "message": ...}`)
+- All verifier exceptions inside the sandbox (both `EditProofError` and unexpected exceptions)
+  are caught and returned as structured data (`{"error": code, "type": ..., "message": ...}`)
   and re-raised directly without ever falling back to host decoding
 - Only transport, timeout/deadline, sandbox-lifecycle, or remote-result-validation failures
   trigger `SANDBOX_UNAVAILABLE` (or `LocalBackend` fallback with `fallback_used=True` when `VERIFY_FALLBACK=local`)
+- Host hash verification: when the sandbox returns a non-null `verified_output_sha256`,
+  the host decodes the candidate PNG once via `canonicalize_image(..., require_png=True)`
+  solely to verify that the remote hash matches the host's canonical hash of the candidate
+- Raw sandbox stderr is logged server-side (truncated) only and never exposed in client-facing errors
 - Runs the exact same pinned `core/` verifier code (`verify.py`, `policy.py`, `zones.py`,
   `placement.py`, `canonical.py`, `types.py`, `config.py`; never uploads `compose.py`).
 """
@@ -19,6 +25,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import math
 import os
 import time
@@ -37,7 +44,10 @@ from editproof.core.types import EditProofError, ErrorCode, Finding, Verdict
 from editproof.core.verify import VerificationResult, verify_candidate_bytes
 from editproof.core.zones import ZoneMap
 
+logger = logging.getLogger(__name__)
+
 SANDBOX_TIMEOUT_SECONDS: int = 30
+_DESTROY_TIMEOUT_SECONDS: float = 5.0
 _REMOTE_WORK_DIR = "/tmp/editproof_verify"
 
 _VALID_ERROR_CODES: frozenset[str] = frozenset(
@@ -48,6 +58,7 @@ _VALID_ERROR_CODES: frozenset[str] = frozenset(
         "NOT_PASSED",
         "STALE_ARTIFACT",
         "SANDBOX_UNAVAILABLE",
+        "VERIFIER_ERROR",
     }
 )
 
@@ -125,7 +136,14 @@ def main() -> None:
     except EditProofError as exc:
         out = {
             "error": exc.code,
-            "message": exc.message,
+            "type": type(exc).__name__,
+            "message": exc.message[:200],
+        }
+    except Exception as exc:
+        out = {
+            "error": "VERIFIER_ERROR",
+            "type": type(exc).__name__,
+            "message": str(exc)[:200],
         }
     (work / "result.json").write_text(json.dumps(out), encoding="utf-8")
 
@@ -229,19 +247,34 @@ def _remaining_seconds(deadline: float, stage: str, total_budget: int) -> float:
     return rem
 
 
+def _apply_remaining_timeout(client: Any, remaining: float) -> None:
+    """Scale the underlying Sandcovery HTTP client timeout to the remaining overall budget."""
+    http_client = getattr(client, "_http", None)
+    if http_client is not None:
+        http_client.timeout = max(0.1, float(remaining))
+
+
 def _validate_remote_result(
     data: Any,
     inputs: VerifyInputs,
     sandbox_id: str,
 ) -> BackendVerificationResult:
-    """Validate remote JSON payload, verdict, schema, config_version, and output hash on the host."""
+    """Validate remote JSON payload, verdict, schema, config_version, and output hash on the host.
+
+    Note: when the sandbox returns a non-null `verified_output_sha256`, the host decodes the
+    candidate PNG once via `canonicalize_image(..., require_png=True)` solely to verify that
+    the remote canonical hash matches the host's own canonical hash of the candidate.
+    """
     if not isinstance(data, dict):
         raise EditProofError("SANDBOX_UNAVAILABLE", "Sandbox returned non-object JSON payload.")
 
-    # Structured verifier error: re-raise directly as EditProofError (never fall back to host decode)
+    # Structured verifier error (including unexpected VERIFIER_ERROR):
+    # re-raise directly as EditProofError and never fall back to host decoding.
     if "error" in data:
         raw_code = str(data.get("error", ""))
-        message = str(data.get("message", "Verifier error inside sandbox."))
+        err_type = str(data.get("type", "")).strip()
+        raw_msg = str(data.get("message", "Verifier error inside sandbox."))[:200]
+        message = f"{err_type}: {raw_msg}" if (raw_code == "VERIFIER_ERROR" and err_type) else raw_msg
         if raw_code in _VALID_ERROR_CODES and raw_code != "SANDBOX_UNAVAILABLE":
             raise EditProofError(raw_code, message)  # type: ignore[arg-type]
         raise EditProofError("SANDBOX_UNAVAILABLE", f"Sandbox returned invalid error code: {raw_code!r}")
@@ -377,7 +410,7 @@ class SandcoveryBackend:
         client = Sandcovery(api_key=self._api_key, timeout=float(self._timeout_seconds))
         sandbox_id: str | None = None
         try:
-            _remaining_seconds(deadline, "create", self._timeout_seconds)
+            _apply_remaining_timeout(client, _remaining_seconds(deadline, "create", self._timeout_seconds))
             create_kwargs: dict[str, Any] = {
                 "ttl_seconds": 120,
                 "egress": {"mode": "deny_all"},
@@ -391,14 +424,14 @@ class SandcoveryBackend:
             sandbox_id = str(sb.id)
 
             # Upload minimal package __init__.py and pinned verifier-side core/ files
-            _remaining_seconds(deadline, "upload_code", self._timeout_seconds)
+            _apply_remaining_timeout(client, _remaining_seconds(deadline, "upload_code", self._timeout_seconds))
             client.sandboxes.write_file(
                 sandbox_id,
                 f"{_REMOTE_WORK_DIR}/src/editproof/__init__.py",
                 '"""Pinned verifier subset."""\n',
             )
             for rel in _PINNED_CORE_FILES:
-                _remaining_seconds(deadline, f"upload_{rel}", self._timeout_seconds)
+                _apply_remaining_timeout(client, _remaining_seconds(deadline, f"upload_{rel}", self._timeout_seconds))
                 content = (pkg_root / rel).read_bytes()
                 client.sandboxes.write_file(
                     sandbox_id,
@@ -407,7 +440,7 @@ class SandcoveryBackend:
                 )
 
             # Upload verification inputs
-            _remaining_seconds(deadline, "upload_inputs", self._timeout_seconds)
+            _apply_remaining_timeout(client, _remaining_seconds(deadline, "upload_inputs", self._timeout_seconds))
             client.sandboxes.write_file(
                 sandbox_id, f"{_REMOTE_WORK_DIR}/source.png", encode_rgb_png(inputs.source_rgb)
             )
@@ -438,18 +471,25 @@ class SandcoveryBackend:
             )
 
             rem_exec = _remaining_seconds(deadline, "exec", self._timeout_seconds)
+            _apply_remaining_timeout(client, rem_exec)
             exec_res = client.sandboxes.exec(
                 sandbox_id,
                 f"python3 {_REMOTE_WORK_DIR}/_run_verify.py",
                 timeout_seconds=max(1, int(math.ceil(rem_exec))),
             )
             if exec_res.exit_code != 0:
+                logger.warning(
+                    "Sandcovery verifier exited with code %s (sandbox_id=%s): %s",
+                    exec_res.exit_code,
+                    sandbox_id,
+                    (exec_res.stderr or "")[:400],
+                )
                 raise EditProofError(
                     "SANDBOX_UNAVAILABLE",
-                    f"Sandbox verifier exited with code {exec_res.exit_code}: {exec_res.stderr[:400]}",
+                    f"Sandbox verifier process exited with code {exec_res.exit_code}.",
                 )
 
-            _remaining_seconds(deadline, "read_result", self._timeout_seconds)
+            _apply_remaining_timeout(client, _remaining_seconds(deadline, "read_result", self._timeout_seconds))
             raw_result = client.sandboxes.read_file(sandbox_id, f"{_REMOTE_WORK_DIR}/result.json")
             _remaining_seconds(deadline, "validate_result", self._timeout_seconds)
 
@@ -465,6 +505,7 @@ class SandcoveryBackend:
             # Always attempt cleanup even if the overall deadline expired
             if sandbox_id is not None:
                 try:
+                    _apply_remaining_timeout(client, _DESTROY_TIMEOUT_SECONDS)
                     client.sandboxes.destroy(sandbox_id)
                 except Exception:
                     pass

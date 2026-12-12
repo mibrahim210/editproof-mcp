@@ -409,6 +409,117 @@ def test_sandcovery_rejects_invalid_remote_result_and_supports_fallback(
     assert fb_res.result.verdict == local_res.verdict
 
 
+def test_sandcovery_unexpected_exception_returns_verifier_error_and_never_falls_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Unexpected exceptions inside the sandbox return VERIFIER_ERROR and never decode on the host."""
+    import json as _json
+    import sandcovery
+
+    class _FakeSandboxes:
+        def create(self, **kwargs):
+            return SimpleNamespace(id="sb_crash")
+
+        def write_file(self, sandbox_id: str, path: str, content: bytes | str):
+            pass
+
+        def exec(self, sandbox_id: str, command: str, **options):
+            return SimpleNamespace(exit_code=0, stdout="", stderr="")
+
+        def read_file(self, sandbox_id: str, path: str) -> bytes:
+            return _json.dumps(
+                {"error": "VERIFIER_ERROR", "type": "RuntimeError", "message": "boom"}
+            ).encode("utf-8")
+
+        def destroy(self, sandbox_id: str):
+            pass
+
+    class _FakeSandcovery:
+        def __init__(self, **kwargs):
+            self.sandboxes = _FakeSandboxes()
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(sandcovery, "Sandcovery", _FakeSandcovery)
+
+    backend = SandcoveryBackend(api_key="dummy-key", timeout_seconds=30, fallback="local")
+
+    def _boom(_inputs):
+        raise AssertionError("Host LocalBackend must never run after VERIFIER_ERROR")
+
+    monkeypatch.setattr(backend._local, "verify", _boom)
+
+    with pytest.raises(EditProofError) as exc_info:
+        backend.verify(_make_inputs("valid"))
+    assert exc_info.value.code == "VERIFIER_ERROR"
+    assert "RuntimeError" in exc_info.value.message
+
+
+def test_sandcovery_scales_http_timeout_and_hides_raw_stderr(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """HTTP timeout scales down to remaining deadline; raw stderr is logged server-side, never returned."""
+    import logging
+    import sandcovery
+    from editproof.sandbox import backend as backend_mod
+
+    clock = {"t": 100.0}
+    seen_http_timeouts: list[float] = []
+
+    class _FakeHttp:
+        def __init__(self) -> None:
+            self._t = 30.0
+
+        @property
+        def timeout(self) -> float:
+            return self._t
+
+        @timeout.setter
+        def timeout(self, value: float) -> None:
+            self._t = float(value)
+            seen_http_timeouts.append(float(value))
+
+    class _FakeSandboxes:
+        def create(self, **kwargs):
+            clock["t"] += 10.0
+            return SimpleNamespace(id="sb_stderr")
+
+        def write_file(self, sandbox_id: str, path: str, content: bytes | str):
+            clock["t"] += 0.5
+
+        def exec(self, sandbox_id: str, command: str, **options):
+            return SimpleNamespace(exit_code=2, stdout="", stderr="SENSITIVE_INTERNAL_TRACEBACK_XYZ")
+
+        def destroy(self, sandbox_id: str):
+            pass
+
+    class _FakeSandcovery:
+        def __init__(self, **kwargs):
+            self._http = _FakeHttp()
+            self.sandboxes = _FakeSandboxes()
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(sandcovery, "Sandcovery", _FakeSandcovery)
+    monkeypatch.setattr(backend_mod.time, "monotonic", lambda: clock["t"])
+
+    with caplog.at_level(logging.WARNING, logger="editproof.sandbox.backend"):
+        with pytest.raises(EditProofError) as exc_info:
+            SandcoveryBackend(api_key="dummy-key", timeout_seconds=30, fallback="none").verify(
+                _make_inputs("valid")
+            )
+
+    assert exc_info.value.code == "SANDBOX_UNAVAILABLE"
+    assert "SENSITIVE_INTERNAL_TRACEBACK_XYZ" not in exc_info.value.message
+    assert any("SENSITIVE_INTERNAL_TRACEBACK_XYZ" in r.message for r in caplog.records)
+    # Timeouts scaled downward from 30.0 -> 20.0 -> ... before exec
+    assert seen_http_timeouts[0] == pytest.approx(30.0)
+    assert seen_http_timeouts[1] == pytest.approx(20.0)
+    assert seen_http_timeouts[-2] < 20.0
+
+
 def test_live_sandcovery_parity_on_challenge_fixtures() -> None:
     """Live Sandcovery parity test: skipped cleanly when SANDCOVERY_API_KEY is unset (never faked)."""
     api_key = os.environ.get("SANDCOVERY_API_KEY", "").strip()

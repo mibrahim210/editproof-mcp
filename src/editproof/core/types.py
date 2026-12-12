@@ -16,6 +16,7 @@ ErrorCode = Literal[
     "NOT_PASSED",
     "STALE_ARTIFACT",
     "SANDBOX_UNAVAILABLE",
+    "VERIFIER_ERROR",
 ]
 
 
