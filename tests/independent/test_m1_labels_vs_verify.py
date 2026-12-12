@@ -21,8 +21,9 @@ _ALL = json.loads((EVAL / "labels" / "expected.json").read_text())
 LABELS = dict(_ALL["synthetic"])
 LABELS.update(_ALL.get("licensed", {}))  # licensed stock photos: committed, public
 _REAL_DIR = EVAL / "fixtures" / "real"
-if _REAL_DIR.exists():  # real photos are not committed; the tests run only where they are present
-    LABELS.update(_ALL["real"])
+_REAL_LABELS = EVAL / "labels" / "real_local_expected.json"  # local-only, gitignored; never committed
+if _REAL_DIR.exists() and _REAL_LABELS.exists():  # real photos are not committed; the tests run only where present
+    LABELS.update(json.loads(_REAL_LABELS.read_text())["real"])
 M1_REASONS = {"none", "core_pixel_mismatch", "background_mismatch", "D_not_inside_canvas", "empty_core",
               "canvas_size_mismatch", "format_policy_not_png", "tiny_core", "oversized_band"}
 IN_SCOPE = sorted(LABELS)  # M2: every label is now in scope

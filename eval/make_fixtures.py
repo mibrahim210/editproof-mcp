@@ -12,7 +12,7 @@ Real photos: drop  fixtures/<name>.jpg + fixtures/<name>_mask.png  (or fixtures/
 (grayscale; >=128 = product; binary or soft) and re-run.  The same damage recipes are
 applied; recipes that need parts a photo does not have (detached handle, hairs, logo) are
 skipped or fall back to generic versions.  Real fixtures are written under
-eval/fixtures/real/ and labelled under the "real" key of expected.json.
+eval/fixtures/real/ and labelled under the "real" key of the local-only eval/labels/real_local_expected.json.
 
 Labels: expected verdicts come from the recipe's *intent*, and are cross-checked by an
 oracle that applies the Appendix A rules to the fixture.  Recipes marked oracle_decides
@@ -35,6 +35,9 @@ from scipy import ndimage as ndi
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "fixtures"
 LABELS = ROOT / "labels" / "expected.json"
+# Local-only (gitignored) real-photo labels and manifest: never written to the tracked files.
+REAL_LABELS = ROOT / "labels" / "real_local_expected.json"
+REAL_MANIFEST = OUT / "real" / "MANIFEST.json"
 W, H = 1200, 1500
 SS = 3
 CONN8 = True  # decision (user): thin regions are 8-connected; 4-connected is evaluated only as a sensitivity probe
@@ -936,14 +939,17 @@ def main():
     labels = {"schema": 1, "config_assumed": "Appendix A constants (own copy)", "synthetic": {}, "real": {}, "licensed": {}}
     if LABELS.exists():  # keep sections that this invocation does not regenerate
         prev = json.loads(LABELS.read_text())
-        for k in ("real", "licensed"):
-            labels[k] = prev.get(k, {})
+        labels["licensed"] = prev.get("licensed", {})
+    if REAL_LABELS.exists():
+        labels["real"] = json.loads(REAL_LABELS.read_text()).get("real", {})
     if args.real:
         labels["real"] = {}
     if args.licensed:
         labels["licensed"] = {}
     MAN = OUT / "MANIFEST.json"
     manifest = json.loads(MAN.read_text()) if MAN.exists() else {}
+    if REAL_MANIFEST.exists():
+        manifest.update(json.loads(REAL_MANIFEST.read_text()))
     drop = ([] if args.only else ["fixtures/synthetic/"]) + (["fixtures/real/"] if args.real else []) + (["fixtures/licensed/"] if args.licensed else [])
     manifest = {k: v for k, v in manifest.items() if not k.startswith(tuple(drop))}
     if args.only and LABELS.exists():  # a partial synthetic run must not wipe the committed synthetic labels
@@ -961,9 +967,16 @@ def main():
         for name, src, mask in load_licensed(args.licensed):
             run("licensed", name, src, mask, None, None, LICENSED_PLAN, labels, manifest)
     LABELS.parent.mkdir(parents=True, exist_ok=True)
+    real_labels = labels.pop("real", {})
+    real_manifest = {k: v for k, v in manifest.items() if k.startswith("fixtures/real/")}
+    manifest = {k: v for k, v in manifest.items() if not k.startswith("fixtures/real/")}
     LABELS.write_text(json.dumps(labels, indent=1, sort_keys=True))
     (OUT / "MANIFEST.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
-    n = {k: len(labels[k]) for k in ("synthetic", "real", "licensed")}
+    if real_labels or real_manifest:  # local-only, gitignored
+        REAL_LABELS.write_text(json.dumps({"schema": 1, "real": real_labels}, indent=1, sort_keys=True))
+        REAL_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+        REAL_MANIFEST.write_text(json.dumps(real_manifest, indent=1, sort_keys=True))
+    n = {"synthetic": len(labels["synthetic"]), "real": len(real_labels), "licensed": len(labels["licensed"])}
     print("fixtures:", n)
 
 
