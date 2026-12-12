@@ -35,6 +35,7 @@ fixtures/*.png
 fixtures/*.webp
 !fixtures/.gitkeep
 eval/fixtures/real/
+eval/labels/real_local_*
 eval/results/real_local_*
 
 # OS / editor

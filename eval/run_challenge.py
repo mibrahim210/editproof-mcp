@@ -42,6 +42,7 @@ from editproof.core.zones import compute_zones
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EVAL_DIR = REPO_ROOT / "eval"
 LABELS_PATH = EVAL_DIR / "labels" / "expected.json"
+REAL_LOCAL_LABELS_PATH = EVAL_DIR / "labels" / "real_local_expected.json"
 RESULTS_DIR = EVAL_DIR / "results"
 
 _RECOMPUTE_ONLY_CHECKS = frozenset(
@@ -280,8 +281,8 @@ def _render_markdown(payload: dict[str, Any], *, title: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run_splits(split_names: list[str]) -> dict[str, Any]:
-    labels_doc = json.loads(LABELS_PATH.read_text(encoding="utf-8"))
+def run_splits(split_names: list[str], *, labels_path: Path = LABELS_PATH) -> dict[str, Any]:
+    labels_doc = json.loads(labels_path.read_text(encoding="utf-8"))
     splits_out: dict[str, Any] = {}
 
     for split in split_names:
@@ -309,18 +310,20 @@ def run_splits(split_names: list[str]) -> dict[str, Any]:
 
 
 def main() -> None:
+    import sys
+
     parser = argparse.ArgumentParser(description="Run EditProof challenge-set evaluation.")
     parser.add_argument(
         "--include-real-local",
         action="store_true",
-        help="Also evaluate local-only eval/fixtures/real/ into gitignored real_local_results.{md,json}.",
+        help="Also evaluate local-only eval/fixtures/real/ using eval/labels/real_local_expected.json into gitignored real_local_results.{md,json}.",
     )
     args = parser.parse_args()
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # Committed splits ONLY (never write real-local fixtures into results.md / results.json)
-    public_payload = run_splits(["synthetic", "licensed"])
+    public_payload = run_splits(["synthetic", "licensed"], labels_path=LABELS_PATH)
     (RESULTS_DIR / "results.json").write_text(
         json.dumps(public_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
@@ -330,8 +333,28 @@ def main() -> None:
     )
     print(f"Wrote {RESULTS_DIR / 'results.md'} and {RESULTS_DIR / 'results.json'}")
 
-    if args.include_real_local and (EVAL_DIR / "fixtures" / "real").is_dir():
-        real_payload = run_splits(["real"])
+    if args.include_real_local:
+        if not REAL_LOCAL_LABELS_PATH.is_file():
+            print(
+                f"ERROR: --include-real-local requested, but label file is missing: {REAL_LOCAL_LABELS_PATH}",
+                file=sys.stderr,
+            )
+            raise SystemExit(1)
+        real_fixtures_dir = EVAL_DIR / "fixtures" / "real"
+        if not real_fixtures_dir.is_dir():
+            print(
+                f"ERROR: --include-real-local requested, but fixtures directory is missing: {real_fixtures_dir}",
+                file=sys.stderr,
+            )
+            raise SystemExit(1)
+
+        real_payload = run_splits(["real"], labels_path=REAL_LOCAL_LABELS_PATH)
+        if "real" not in real_payload["splits"]:
+            print(
+                f"ERROR: No 'real' split entries found in {REAL_LOCAL_LABELS_PATH}.",
+                file=sys.stderr,
+            )
+            raise SystemExit(1)
         (RESULTS_DIR / "real_local_results.json").write_text(
             json.dumps(real_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
