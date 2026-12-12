@@ -22,10 +22,11 @@ from editproof.core.placement import Placement, normalize_placement
 from editproof.core.policy import evaluate_mask_and_zones, evaluate_segmentation_flags
 from editproof.core.report import build_report_data, render_report_json, render_report_markdown
 from editproof.core.types import EditProofError, Finding, Verdict
-from editproof.core.verify import compute_uncertain_fraction, verify_candidate_bytes
+from editproof.core.verify import compute_uncertain_fraction
 from editproof.core.zones import ZoneMap, compute_zones
 from editproof.io_utils import ImageSource, load_bytes_from_source
 from editproof.models.segment import segment_image
+from editproof.sandbox.backend import VerifyBackend, VerifyInputs, get_verify_backend
 from editproof.store import DEFAULT_WORKSPACE_ID, Store, new_id
 
 
@@ -202,13 +203,18 @@ def _render_diff_visual_png(diff_rgb: np.ndarray) -> bytes:
 class EditProofService:
     """Stateless-HTTP-safe application service backed by SQLite + filesystem Store."""
 
-    def __init__(self, store: Store | None = None) -> None:
+    def __init__(
+        self,
+        store: Store | None = None,
+        verify_backend: VerifyBackend | None = None,
+    ) -> None:
         if store is None:
             data_root = Path(os.environ.get("DATA_ROOT", "./data"))
             sqlite_env = os.environ.get("SQLITE_PATH")
             sqlite_path = Path(sqlite_env) if sqlite_env else None
             store = Store(data_root=data_root, sqlite_path=sqlite_path)
         self.store = store
+        self._verify_backend = verify_backend
 
     def _load_canonical_rgb(self, image_id: str, workspace_id: str) -> tuple[dict[str, Any], np.ndarray]:
         img_rec = self.store.get_image(image_id, workspace_id=workspace_id)
@@ -489,21 +495,26 @@ class EditProofService:
             msk_rec["source"] == "agent"
             and bool(np.all((soft_mask == 0) | (soft_mask == 255)))
         )
-        ver_res = verify_candidate_bytes(
-            rgb,
-            zones,
-            cand_png_bytes,
-            placement,
-            bg_rgb,  # type: ignore[arg-type]
-            alpha_png_bytes=alpha_png_bytes,
-            soft_mask=None if is_strictly_binary_agent else soft_mask,
-            uncertainty_na_reason=(
-                "binary agent mask: boundary uncertainty not measured"
-                if is_strictly_binary_agent
-                else ""
-            ),
-            unsupported_material=unsupported_material,
+        backend = self._verify_backend or get_verify_backend()
+        backend_res = backend.verify(
+            VerifyInputs(
+                source_rgb=rgb,
+                zones=zones,
+                mask_array=soft_mask,
+                candidate_png_bytes=cand_png_bytes,
+                placement=placement,
+                background_rgb=bg_rgb,  # type: ignore[arg-type]
+                alpha_png_bytes=alpha_png_bytes,
+                use_soft_mask=not is_strictly_binary_agent,
+                uncertainty_na_reason=(
+                    "binary agent mask: boundary uncertainty not measured"
+                    if is_strictly_binary_agent
+                    else ""
+                ),
+                unsupported_material=unsupported_material,
+            )
         )
+        ver_res = backend_res.result
 
         diff_png = _render_diff_visual_png(ver_res.diff_rgb) if ver_res.diff_rgb is not None else None
         ver_rec = self.store.record_verification(
@@ -516,7 +527,9 @@ class EditProofService:
             config_version=ver_res.config_version,
             verified_output_sha256=ver_res.verified_output_sha256,
             diff_png_bytes=diff_png,
-            backend="local",
+            backend=backend_res.backend,
+            sandbox_run_id=backend_res.sandbox_run_id,
+            fallback_used=backend_res.fallback_used,
         )
 
         diff_url = f"/artifacts/{ver_rec['diff_artifact_id']}.png" if ver_rec["diff_artifact_id"] else ""
