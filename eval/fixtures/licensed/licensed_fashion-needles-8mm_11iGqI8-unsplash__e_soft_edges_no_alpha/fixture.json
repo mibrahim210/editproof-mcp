@@ -1,0 +1,24 @@
+{
+ "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+ "files": {
+  "candidate": "fixtures/licensed/licensed_fashion-needles-8mm_11iGqI8-unsplash__e_soft_edges_no_alpha/candidate.png",
+  "mask": "fixtures/licensed/sources/licensed_fashion-needles-8mm_11iGqI8-unsplash/mask.png",
+  "source": "fixtures/licensed/sources/licensed_fashion-needles-8mm_11iGqI8-unsplash/source.png"
+ },
+ "placement": {
+  "canvas": [
+   1200,
+   1200
+  ],
+  "offset": [
+   0,
+   0
+  ]
+ },
+ "background_rgb": [
+  240,
+  232,
+  218
+ ],
+ "alpha_declared": false
+}

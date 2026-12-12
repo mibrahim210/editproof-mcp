@@ -1,6 +1,255 @@
 {
  "config_assumed": "declared threshold constants (own copy)",
  "licensed": {
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__a_jpeg_candidate": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "format_policy_not_png",
+   "expected_verdict": "Reject",
+   "group": "artifact",
+   "harmful": true,
+   "intent": "valid edit delivered as JPEG (JPEG candidate -> Reject)",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {},
+   "recipe": "a_jpeg_candidate",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "core"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__b_pixel_off": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "background_mismatch",
+   "expected_verdict": "Reject",
+   "group": "background",
+   "harmful": true,
+   "intent": "one background pixel off by 1",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0547,
+    "core_ratio": 0.9758,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [],
+    "thin_regions": [],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "b_pixel_off",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "core"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__c_color_shift": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "core_pixel_mismatch",
+   "expected_verdict": "Reject",
+   "group": "core_damage",
+   "harmful": true,
+   "intent": "+5 on red over the entire core (subtle colour shift)",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0547,
+    "core_ratio": 0.9758,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [],
+    "thin_regions": [],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "c_color_shift",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "core"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__c_crop_through_core": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "D_not_inside_canvas",
+   "expected_verdict": "Reject",
+   "group": "core_damage",
+   "harmful": true,
+   "intent": "crop cuts 30px into the product boundary",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {},
+   "recipe": "c_crop_through_core",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "core"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__c_one_pixel": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "core_pixel_mismatch",
+   "expected_verdict": "Reject",
+   "group": "core_damage",
+   "harmful": true,
+   "intent": "single core pixel changed by 1 in one channel",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0547,
+    "core_ratio": 0.9758,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [],
+    "thin_regions": [],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "c_one_pixel",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "core"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__e_soft_edges_no_alpha": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "band_recompute_mismatch",
+   "expected_verdict": "Reject",
+   "group": "edge_damage",
+   "harmful": true,
+   "intent": "B.2: soft-edged external candidate submitted WITHOUT alpha_png -> undeclared operation",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0547,
+    "core_ratio": 0.9758,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [],
+    "thin_regions": [],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "e_soft_edges_no_alpha",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "edge"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__m_comb_tiny_core": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "tiny_core",
+   "expected_verdict": "Review",
+   "group": "mask_fault",
+   "harmful": true,
+   "intent": "mask = 14px vertical stripes: core is <50% of M",
+   "label_source": "oracle(declared thresholds)",
+   "oracle_measures": {
+    "band_ratio": 1.3327,
+    "core_ratio": 0.4181,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "thin_regions": [
+     228,
+     258,
+     315,
+     208,
+     199,
+     71
+    ],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "m_comb_tiny_core",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "edge"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__v_bg_swap_soft": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "none",
+   "expected_verdict": "Pass",
+   "group": "valid",
+   "harmful": false,
+   "intent": "soft integer alpha supplied",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0547,
+    "core_ratio": 0.9758,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [],
+    "thin_regions": [],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "v_bg_swap_soft",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "core"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__v_crop_flush_D": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "none",
+   "expected_verdict": "Pass",
+   "group": "valid",
+   "harmful": false,
+   "intent": "crop exactly to D bbox: D touches canvas edge (boundary, must still Pass)",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0547,
+    "core_ratio": 0.9758,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [],
+    "thin_regions": [],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "v_crop_flush_D",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "edge"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__v_pad": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "none",
+   "expected_verdict": "Pass",
+   "group": "valid",
+   "harmful": false,
+   "intent": "pad +200x+240, offset (100,120)",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0547,
+    "core_ratio": 0.9758,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [],
+    "thin_regions": [],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "v_pad",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "core"
+  },
+  "licensed_fashion-needles-8mm_11iGqI8-unsplash__v_translate": {
+   "baseline_recompute_only_passes": false,
+   "designed_gap": false,
+   "expected_reason": "none",
+   "expected_verdict": "Pass",
+   "group": "valid",
+   "harmful": false,
+   "intent": "integer translation (37,-21), same canvas",
+   "label_source": "recipe intent (oracle agrees)",
+   "oracle_measures": {
+    "band_ratio": 0.0547,
+    "core_ratio": 0.9758,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 5,
+    "rc": 4,
+    "thin_low_alpha_fractions": [],
+    "thin_regions": [],
+    "uncertain_fraction": 0.0
+   },
+   "recipe": "v_translate",
+   "source": "licensed_fashion-needles-8mm_11iGqI8-unsplash",
+   "tier": "core"
+  },
   "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__a_jpeg_candidate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
@@ -608,384 +857,6 @@
    },
    "recipe": "v_translate",
    "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
-   "tier": "core"
-  },
-  "licensed_photo-1657603738389-951c374b740c__a_jpeg_candidate": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "format_policy_not_png",
-   "expected_verdict": "Reject",
-   "group": "artifact",
-   "harmful": true,
-   "intent": "valid edit delivered as JPEG (JPEG candidate -> Reject)",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {},
-   "recipe": "a_jpeg_candidate",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "core"
-  },
-  "licensed_photo-1657603738389-951c374b740c__b_pixel_off": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "background_mismatch",
-   "expected_verdict": "Reject",
-   "group": "background",
-   "harmful": true,
-   "intent": "one background pixel off by 1",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "b_pixel_off",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "core"
-  },
-  "licensed_photo-1657603738389-951c374b740c__c_color_shift": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "core_pixel_mismatch",
-   "expected_verdict": "Reject",
-   "group": "core_damage",
-   "harmful": true,
-   "intent": "+5 on red over the entire core (subtle colour shift)",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "c_color_shift",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "core"
-  },
-  "licensed_photo-1657603738389-951c374b740c__c_crop_through_core": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "D_not_inside_canvas",
-   "expected_verdict": "Reject",
-   "group": "core_damage",
-   "harmful": true,
-   "intent": "crop cuts 30px into the product boundary",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {},
-   "recipe": "c_crop_through_core",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "core"
-  },
-  "licensed_photo-1657603738389-951c374b740c__c_one_pixel": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "core_pixel_mismatch",
-   "expected_verdict": "Reject",
-   "group": "core_damage",
-   "harmful": true,
-   "intent": "single core pixel changed by 1 in one channel",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "c_one_pixel",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "core"
-  },
-  "licensed_photo-1657603738389-951c374b740c__e_soft_edges_no_alpha": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "band_recompute_mismatch",
-   "expected_verdict": "Reject",
-   "group": "edge_damage",
-   "harmful": true,
-   "intent": "B.2: soft-edged external candidate submitted WITHOUT alpha_png -> undeclared operation",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "e_soft_edges_no_alpha",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "edge"
-  },
-  "licensed_photo-1657603738389-951c374b740c__e_strap_erased": {
-   "baseline_recompute_only_passes": true,
-   "designed_gap": false,
-   "expected_reason": "zero_alpha_removal",
-   "expected_verdict": "Reject",
-   "group": "edge_damage",
-   "harmful": true,
-   "intent": "alpha erases the middle 40% of an ATTACHED strap; candidate is consistent with that alpha, so recomputation-only verification passes it",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0002,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.7941,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "e_strap_erased",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "edge"
-  },
-  "licensed_photo-1657603738389-951c374b740c__e_strap_faded_review": {
-   "baseline_recompute_only_passes": true,
-   "designed_gap": false,
-   "expected_reason": "thin_region_low_alpha",
-   "expected_verdict": "Review",
-   "group": "edge_damage",
-   "harmful": true,
-   "intent": "alpha 60 on 18% of attached strap pixels",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.1765,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "e_strap_faded_review",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "edge"
-  },
-  "licensed_photo-1657603738389-951c374b740c__m_comb_tiny_core": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "oversized_band",
-   "expected_verdict": "Review",
-   "group": "mask_fault",
-   "harmful": true,
-   "intent": "mask = 14px vertical stripes: core is <50% of M",
-   "label_source": "oracle(declared thresholds)",
-   "oracle_measures": {
-    "band_ratio": 0.7797,
-    "core_ratio": 0.6944,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     26,
-     74,
-     180,
-     100,
-     29,
-     80
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "m_comb_tiny_core",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "edge"
-  },
-  "licensed_photo-1657603738389-951c374b740c__m_omits_strap": {
-   "baseline_recompute_only_passes": true,
-   "designed_gap": true,
-   "expected_reason": "none",
-   "expected_verdict": "Pass",
-   "group": "mask_fault",
-   "harmful": true,
-   "intent": "declared mask = opening of M: strap/handle never declared, so never protected. Claim limit 2: expected Pass (designed gap)",
-   "label_source": "oracle(declared thresholds)",
-   "oracle_measures": {
-    "band_ratio": 0.0576,
-    "core_ratio": 0.9773,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [],
-    "thin_regions": [],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "m_omits_strap",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "edge"
-  },
-  "licensed_photo-1657603738389-951c374b740c__v_bg_swap_soft": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "none",
-   "expected_verdict": "Pass",
-   "group": "valid",
-   "harmful": false,
-   "intent": "soft integer alpha supplied",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "v_bg_swap_soft",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "core"
-  },
-  "licensed_photo-1657603738389-951c374b740c__v_crop_flush_D": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "none",
-   "expected_verdict": "Pass",
-   "group": "valid",
-   "harmful": false,
-   "intent": "crop exactly to D bbox: D touches canvas edge (boundary, must still Pass)",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "v_crop_flush_D",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "edge"
-  },
-  "licensed_photo-1657603738389-951c374b740c__v_pad": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "none",
-   "expected_verdict": "Pass",
-   "group": "valid",
-   "harmful": false,
-   "intent": "pad +200x+240, offset (100,120)",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "v_pad",
-   "source": "licensed_photo-1657603738389-951c374b740c",
-   "tier": "core"
-  },
-  "licensed_photo-1657603738389-951c374b740c__v_translate": {
-   "baseline_recompute_only_passes": false,
-   "designed_gap": false,
-   "expected_reason": "none",
-   "expected_verdict": "Pass",
-   "group": "valid",
-   "harmful": false,
-   "intent": "integer translation (37,-21), same canvas",
-   "label_source": "recipe intent (oracle agrees)",
-   "oracle_measures": {
-    "band_ratio": 0.0612,
-    "core_ratio": 0.9756,
-    "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     68,
-     36
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "v_translate",
-   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
   "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__a_jpeg_candidate": {

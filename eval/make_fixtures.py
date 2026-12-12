@@ -857,6 +857,10 @@ def load_licensed(root):
             if not m.exists():
                 continue
             src = _canon(f, LICENSED_MAX_SIDE)
+            # tracked working copy: the file to hand to the agent (originals can exceed the 4096 px limit)
+            work = root / "working" / f"{f.stem}.png"
+            work.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(src).save(work, "PNG")
             mk = np.asarray(Image.open(m).convert("L"))
             if mk.shape != src.shape[:2]:
                 print(f"  skip {f.name}: mask {mk.shape} != photo {src.shape[:2]}"); continue
