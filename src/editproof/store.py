@@ -1,4 +1,4 @@
-"""SQLite state store and atomic filesystem artifact store (Tech Stack §4, §5, §6).
+"""SQLite state store and atomic filesystem artifact store.
 
 - WAL mode + busy timeout
 - Every row scoped by `workspace_id` (default `"default"`)
@@ -738,7 +738,7 @@ class Store:
                 f"Verification {verification_id!r} has no verified output hash.",
             )
 
-        # Re-decode candidate PNG from disk before issuing approval (Tech Stack §5)
+        # Re-decode candidate PNG from disk before issuing approval
         cand = self.get_candidate(ver["candidate_id"], workspace_id=workspace_id)
         cand_bytes = self.read_artifact(cand["artifact_id"], ext="png")
         art_check = verify_artifact(expected_hash, cand_bytes)

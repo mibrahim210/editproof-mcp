@@ -1,4 +1,4 @@
-"""Three-zone morphology and thin-structure extraction (Proposal §6.2, A.2, A.3).
+"""Three-zone morphology and thin-structure extraction.
 
 Does not depend on compose.py and does not assign verdicts (policy.py owns verdicts).
 """
@@ -135,7 +135,7 @@ def compute_zones(
     *,
     threshold: int = MASK_BINARIZE_THRESHOLD,
 ) -> ZoneMap:
-    """Compute M, C, D, band, background, opening, and thin regions per Proposal A.2 & A.3.
+    """Compute M, C, D, band, background, opening, and thin regions via zero-padded EDT.
 
     Uses zero-padded Euclidean distance transforms (`scipy.ndimage.distance_transform_edt`)
     with explicit guards for both empty mask (`|M| == 0`) and empty core (`|C| == 0`),

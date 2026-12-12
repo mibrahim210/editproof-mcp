@@ -1,4 +1,4 @@
-"""M1 core unit tests: canonical, zones (A.2/A.3/A.5), placement (A.8), compose (§6.2), verify, policy."""
+"""Core unit tests: canonical, zones, placement, compose, verify, and policy."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def test_verify_does_not_import_compose() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Canonical image tests (§6.1, A.9)
+# Canonical image tests
 # ---------------------------------------------------------------------------
 
 
@@ -235,7 +235,7 @@ def test_A2_empty_mask_rejects() -> None:
 
 
 def test_A2_opening_subset_of_M_300_random_masks() -> None:
-    """Proposal A.2 unit test: opening ⊆ M must hold on 300 random masks (including empty-core)."""
+    """Morphology unit test: opening ⊆ M must hold on 300 random masks (including empty-core)."""
     rng = np.random.default_rng(20261211)
     empty_core_seen = 0
     non_empty_core_seen = 0
@@ -356,7 +356,7 @@ def test_A8_containment_matches_pixel_coordinate_check(
 
 
 # ---------------------------------------------------------------------------
-# Compositing arithmetic tests (§6.2)
+# Compositing arithmetic tests
 # ---------------------------------------------------------------------------
 
 

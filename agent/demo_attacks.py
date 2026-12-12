@@ -1,4 +1,4 @@
-"""Deliberate failure-injection demo script (Proposal §8).
+"""Deliberate failure-injection demo script.
 
 Runs four clearly labelled deliberate tests against the EditProof MCP server:
   (a) Crop cutting through the strap -> Reject (d_containment)
@@ -72,7 +72,7 @@ async def run_deliberate_attacks(session: ClientSession, *, workspace_id: str) -
     src_png = encode_rgb_png(rgb)
     mask_png = _encode_gray_png(mask)
 
-    print("=== EditProof Deliberate Failure-Injection Demo (Proposal §8) ===")
+    print("=== EditProof Deliberate Failure-Injection Demo ===")
     print("NOTE: Every failure below is a deliberate test, not spontaneous agent behaviour.\n")
 
     # ------------------------------------------------------------------

@@ -1,4 +1,4 @@
-"""Sole verdict owner for EditProof (Proposal §6.5, A.5, A.6; Tech Stack §4).
+"""Sole verdict owner for EditProof.
 
 Only this module maps check measurements to Pass / Review / Reject / NotApplicable.
 All thresholds are read exclusively from `editproof.config`.
@@ -22,7 +22,7 @@ _SEVERITY: dict[CheckResult, int] = {
 
 
 def aggregate_verdict(findings: Sequence[Finding]) -> Verdict:
-    """Combine findings with precedence Reject > Review > Pass (Proposal A.6).
+    """Combine findings with precedence Reject > Review > Pass.
 
     An empty findings list conservatively returns Reject.
     """
@@ -174,7 +174,7 @@ def evaluate_mask_and_zones(zones: ZoneMap) -> list[Finding]:
 
 
 def evaluate_candidate_format(*, ok: bool, source_format: str, detail: str) -> Finding:
-    """Evaluate candidate PNG format & decode contract (Tech Stack §8)."""
+    """Evaluate candidate PNG format & decode contract."""
     return Finding(
         check="candidate_format",
         zone="artifact",
@@ -250,7 +250,7 @@ def evaluate_core_equality(
     max_channel_diff: int | None,
     reason_if_na: str = "",
 ) -> Finding:
-    """Evaluate exact canonical pixel equality inside declared core C (§6.2)."""
+    """Evaluate exact canonical pixel equality inside declared core C."""
     if mismatched_pixels is None or core_pixels == 0:
         return Finding(
             check="core_exact_equality",
@@ -258,7 +258,7 @@ def evaluate_core_equality(
             result="NotApplicable",
             measured={"core_pixels": core_pixels, "mismatched_pixels": None},
             threshold={"max_mismatched_pixels": 0, "max_channel_diff": 0},
-            method="exact uint8 RGB equality on decoded candidate PNG inside shifted core C (§6.2)",
+            method="exact uint8 RGB equality on decoded candidate PNG inside shifted core C",
             limitation=reason_if_na or "Skipped because core C is empty or candidate could not be aligned.",
         )
     return Finding(
@@ -271,7 +271,7 @@ def evaluate_core_equality(
             "max_channel_diff": max_channel_diff,
         },
         threshold={"max_mismatched_pixels": 0, "max_channel_diff": 0},
-        method="exact uint8 RGB equality on decoded candidate PNG inside shifted core C (§6.2)",
+        method="exact uint8 RGB equality on decoded candidate PNG inside shifted core C",
         limitation="Exact-equality guarantee covers declared core C only, never the edge band or unmasked product parts.",
     )
 
@@ -284,7 +284,7 @@ def evaluate_background_equality(
     target_rgb: tuple[int, int, int],
     reason_if_na: str = "",
 ) -> Finding:
-    """Evaluate exact target background colour outside shifted D (§6.2)."""
+    """Evaluate exact target background colour outside shifted D."""
     if mismatched_pixels is None or background_pixels == 0:
         return Finding(
             check="background_exact_colour",
@@ -296,7 +296,7 @@ def evaluate_background_equality(
                 "target_rgb": list(target_rgb),
             },
             threshold={"max_mismatched_pixels": 0, "max_channel_diff": 0},
-            method="exact uint8 RGB equality against target background colour on all canvas pixels outside shifted D (§6.2)",
+            method="exact uint8 RGB equality against target background colour on all canvas pixels outside shifted D",
             limitation=reason_if_na or "Skipped because background region is empty or candidate could not be aligned.",
         )
     return Finding(
@@ -310,7 +310,7 @@ def evaluate_background_equality(
             "target_rgb": list(target_rgb),
         },
         threshold={"max_mismatched_pixels": 0, "max_channel_diff": 0},
-        method="exact uint8 RGB equality against target background colour on all canvas pixels outside shifted D (§6.2)",
+        method="exact uint8 RGB equality against target background colour on all canvas pixels outside shifted D",
         limitation="Checks pixels outside shifted D only; edge-band blending is checked separately.",
     )
 
@@ -374,7 +374,7 @@ def evaluate_band_recomputation(
     alpha_source: str,
     reason_if_na: str = "",
 ) -> Finding:
-    """Evaluate exact integer compositing recomputation inside edge band D \\ C (§6.2, B.2)."""
+    """Evaluate exact integer compositing recomputation inside edge band D \\ C."""
     if mismatched_pixels is None or band_pixels == 0:
         return Finding(
             check="band_recomputation",
@@ -386,7 +386,7 @@ def evaluate_band_recomputation(
                 "alpha_source": alpha_source,
             },
             threshold={"max_mismatched_pixels": 0, "max_channel_diff": 0},
-            method="Independent uint32 recomputation floor((alpha*src + (255-alpha)*bg + 127)/255) on band D \\ C (§6.2)",
+            method="Independent uint32 recomputation floor((alpha*src + (255-alpha)*bg + 127)/255) on band D \\ C",
             limitation=reason_if_na or "Skipped because edge band is empty or candidate/alpha could not be aligned.",
         )
     return Finding(
@@ -400,7 +400,7 @@ def evaluate_band_recomputation(
             "alpha_source": alpha_source,
         },
         threshold={"max_mismatched_pixels": 0, "max_channel_diff": 0},
-        method="Independent uint32 recomputation floor((alpha*src + (255-alpha)*bg + 127)/255) on band D \\ C (§6.2)",
+        method="Independent uint32 recomputation floor((alpha*src + (255-alpha)*bg + 127)/255) on band D \\ C",
         limitation="Recomputation proves the editor followed the declared alpha map; it never proves the alpha map preserved the product (Principle 3).",
     )
 
@@ -612,7 +612,7 @@ def evaluate_unsupported_material(*, flagged: bool, reason: str = "") -> Finding
             result="NotApplicable",
             measured={"flagged": False},
             threshold={"flagged_triggers_review": True},
-            method="Agent or reviewer declaration of transparent, reflective, or very fine-detail product (§6.3, A.6)",
+            method="Agent or reviewer declaration of transparent, reflective, or very fine-detail product",
             limitation="Not flagged; automatic material classification is out of MVP scope.",
         )
     return Finding(
@@ -621,6 +621,6 @@ def evaluate_unsupported_material(*, flagged: bool, reason: str = "") -> Finding
         result="Review",
         measured={"flagged": True, "reason": reason or "Unsupported material declared"},
         threshold={"flagged_triggers_review": True},
-        method="Agent or reviewer declaration of transparent, reflective, or very fine-detail product (§6.3, A.6)",
+        method="Agent or reviewer declaration of transparent, reflective, or very fine-detail product",
         limitation="Transparent, reflective, or very fine-detail products require human review.",
     )

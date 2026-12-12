@@ -1,4 +1,4 @@
-"""Real Gemini LLM catalogue agent driving EditProof over MCP (Proposal §8).
+"""Real Gemini LLM catalogue agent driving EditProof over MCP.
 
 Uses `google-genai` with `GEMINI_API_KEY` from the environment only.
 Connects to the EditProof MCP server (stdio or streamable HTTP), discovers tools,

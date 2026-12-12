@@ -1,4 +1,4 @@
-"""Frozen MVP constants and configuration for EditProof (Proposal Appendix A).
+"""Frozen MVP constants and configuration for EditProof.
 
 Only this module holds policy thresholds and CONFIG_VERSION.
 After the Saturday 21:00 CET freeze, any change to these constants requires

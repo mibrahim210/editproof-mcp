@@ -1,4 +1,4 @@
-"""CPU segmentation wrapper using u2netp on onnxruntime (Proposal A.1; Tech Stack §2, §4).
+"""CPU segmentation wrapper using u2netp on onnxruntime.
 
 - Apache-2.0 u2netp weights pinned by SHA-256 (`config.SEGMENT_WEIGHTS_SHA256`).
 - Refuses to load on any SHA-256 hash mismatch.
@@ -205,7 +205,7 @@ def segment_image(
     expected_sha256: str | None = None,
     allow_download: bool = True,
 ) -> SegmentationResult:
-    """Run CPU u2netp inference and return a soft uint8 mask at source resolution (Tech Stack §4)."""
+    """Run CPU u2netp inference and return a soft uint8 mask at source resolution."""
     if model != "u2netp":
         raise EditProofError(
             "INVALID_INPUT",

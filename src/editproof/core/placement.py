@@ -1,4 +1,4 @@
-"""Integer-only geometry normalization and D-containment checks (Proposal §6.4, A.8).
+"""Integer-only geometry normalization and D-containment checks.
 
 Every translate/crop/pad request is normalized to a single integer Placement:
   canvas = (W_out, H_out), offset = (dx, dy)
@@ -28,7 +28,7 @@ def _require_strict_int(value: Any, name: str) -> int:
 
 
 class Placement(BaseModel):
-    """Single integer placement shared by editor and verifier (Proposal A.8)."""
+    """Single integer placement shared by editor and verifier."""
 
     model_config = ConfigDict(frozen=True)
 

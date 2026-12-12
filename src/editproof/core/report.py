@@ -1,4 +1,4 @@
-"""JSON and Markdown verification report generator (Proposal §10; Tech Stack §4).
+"""JSON and Markdown verification report generator.
 
 Must not include secrets or full image payloads.
 Records all hashes, conversions, realised morphology widths, parameters,
@@ -26,7 +26,7 @@ NON_CERTIFICATION_DISCLAIMER = (
 
 
 class ReportData(BaseModel):
-    """Structured audit report payload (Proposal §10)."""
+    """Structured audit report payload."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -51,7 +51,7 @@ def build_report_data(
     approval_id: str,
     workspace_id: str = DEFAULT_WORKSPACE_ID,
 ) -> ReportData:
-    """Assemble a complete Proposal §10 report from stored records."""
+    """Assemble a complete verification report from stored records."""
     appr = store.get_approval(approval_id, workspace_id=workspace_id)
     ver = store.get_verification(appr["verification_id"], workspace_id=workspace_id)
     cand = store.get_candidate(ver["candidate_id"], workspace_id=workspace_id)

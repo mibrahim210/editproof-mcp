@@ -1,4 +1,4 @@
-"""Safe boundary input loading for path, HTTPS URL, and base64 payloads (Tech Stack §6).
+"""Safe boundary input loading for path, HTTPS URL, and base64 payloads.
 
 URL rules:
 - HTTPS only
@@ -36,7 +36,7 @@ ALLOW_PATH_INPUTS: contextvars.ContextVar[bool] = contextvars.ContextVar(
 
 
 class ImageSource(BaseModel):
-    """Boundary input locator: exactly one of path, url, or base64 (Proposal Appendix B)."""
+    """Boundary input locator: exactly one of path, url, or base64."""
 
     model_config = ConfigDict(frozen=True)
 

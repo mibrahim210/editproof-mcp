@@ -75,7 +75,7 @@ async def _call_json(session: ClientSession, name: str, args: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# u2netp hash verification & tensor contract (Tech Stack §2, §4)
+# u2netp hash verification & tensor contract
 # ---------------------------------------------------------------------------
 
 
@@ -112,7 +112,7 @@ def test_segment_preprocess_and_postprocess_contract() -> None:
 
 
 # ---------------------------------------------------------------------------
-# URL security (Tech Stack §6)
+# URL security
 # ---------------------------------------------------------------------------
 
 

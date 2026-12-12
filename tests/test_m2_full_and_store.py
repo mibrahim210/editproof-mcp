@@ -89,7 +89,7 @@ def test_band_recomputation_mismatch_rejects() -> None:
 
 
 def test_B2_soft_edges_without_alpha_png_rejects() -> None:
-    """Tech Stack §8: External candidate with soft edges and no alpha_png -> Reject (undeclared operation)."""
+    """External candidate with soft edges and no alpha_png -> Reject (undeclared operation)."""
     rgb, mask = _make_bag_with_attached_strap()
     zones = compute_zones(mask)
     placement = normalize_placement(120, 120)
@@ -114,7 +114,7 @@ def test_B2_soft_edges_without_alpha_png_rejects() -> None:
 
 
 def test_A4_thin_region_zero_alpha_rejects() -> None:
-    """Tech Stack §8: Alpha zeroes > 25% of an attached strap (thin region) -> Reject."""
+    """Alpha zeroes > 25% of an attached strap (thin region) -> Reject."""
     rgb, mask = _make_bag_with_attached_strap()
     zones = compute_zones(mask)
     assert len(zones.thin_regions) >= 1
@@ -135,7 +135,7 @@ def test_A4_thin_region_zero_alpha_rejects() -> None:
 
 
 def test_A4_thin_region_low_alpha_review_and_recomputation_baseline_passes() -> None:
-    """Tech Stack §8: Alpha fades 10-25% of a thin region -> Review; recomputation-only passes (shows gap)."""
+    """Alpha fades 10-25% of a thin region -> Review; recomputation-only passes (shows gap)."""
     rgb, mask = _make_bag_with_attached_strap()
     zones = compute_zones(mask)
     placement = normalize_placement(120, 120)
@@ -272,7 +272,7 @@ def _register_scene_in_store(store: Store, workspace_id: str = "default") -> tup
 
 
 def test_store_wal_mode_and_workspace_isolation(tmp_path: Path) -> None:
-    """Tech Stack §8: Workspace B requests workspace A's image -> Not found; WAL mode enabled."""
+    """Workspace B requests workspace A's image -> Not found; WAL mode enabled."""
     store = Store(tmp_path / "data")
     with sqlite3.connect(str(store.sqlite_path)) as conn:
         mode = conn.execute("PRAGMA journal_mode;").fetchone()[0]
@@ -287,7 +287,7 @@ def test_store_wal_mode_and_workspace_isolation(tmp_path: Path) -> None:
 
 
 def test_A9_third_candidate_raises_attempt_limit(tmp_path: Path) -> None:
-    """Tech Stack §8: Re-verifying same candidate is idempotent; 3rd distinct candidate -> ATTEMPT_LIMIT."""
+    """Re-verifying same candidate is idempotent; 3rd distinct candidate -> ATTEMPT_LIMIT."""
     store = Store(tmp_path / "data")
     img_id, zon_id, rgb, zones = _register_scene_in_store(store)
     placement = normalize_placement(120, 120)
@@ -383,7 +383,7 @@ def test_A9_third_candidate_raises_attempt_limit(tmp_path: Path) -> None:
 
 
 def test_approval_binding_verify_artifact_and_report(tmp_path: Path) -> None:
-    """Tech Stack §8: Approval refused unless Pass; tampered PNG -> STALE_ARTIFACT; §10 report."""
+    """Approval refused unless Pass; tampered PNG -> STALE_ARTIFACT; JSON & Markdown report."""
     store = Store(tmp_path / "data")
     img_id, zon_id, rgb, zones = _register_scene_in_store(store)
     placement = normalize_placement(120, 120)
@@ -464,7 +464,7 @@ def test_approval_binding_verify_artifact_and_report(tmp_path: Path) -> None:
     # Direct verify_artifact with corrupt bytes -> STALE_ARTIFACT
     assert verify_artifact(appr.output_sha256, b"not-a-png").result == "STALE_ARTIFACT"
 
-    # Build JSON & Markdown reports (§10)
+    # Build JSON & Markdown reports
     report = build_report_data(store, approval_id=appr.approval_id)
     json_bytes, json_sha = render_report_json(report)
     md_bytes, md_sha = render_report_markdown(report)

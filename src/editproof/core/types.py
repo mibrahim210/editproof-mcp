@@ -20,7 +20,7 @@ ErrorCode = Literal[
 
 
 class Finding(BaseModel):
-    """Single deterministic check result (Proposal Appendix B)."""
+    """Single deterministic check result."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -34,7 +34,7 @@ class Finding(BaseModel):
 
 
 class EditProofError(Exception):
-    """Domain error carrying a stable Appendix B error code."""
+    """Domain error carrying a stable EditProof error code."""
 
     def __init__(self, code: ErrorCode, message: str) -> None:
         super().__init__(message)

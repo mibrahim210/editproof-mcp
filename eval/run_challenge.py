@@ -1,4 +1,4 @@
-"""Challenge-set evaluation runner for EditProof (Proposal §9; M5 tooling).
+"""Challenge-set evaluation runner for EditProof.
 
 Reads `eval/labels/expected.json` and the committed fixtures under `eval/fixtures/`,
 runs the full EditProof verifier alongside two baselines:

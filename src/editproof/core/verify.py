@@ -1,4 +1,4 @@
-"""Independent deterministic verifier for EditProof (Proposal §6.2, A.3–A.8, B.2; Tech Stack §4).
+"""Independent deterministic verifier for EditProof.
 
 INDEPENDENCE RULE: This module MUST NEVER import `compose` in any form.
 VERDICT RULE: This module NEVER decides verdicts; all check outcomes and final
@@ -59,7 +59,7 @@ class VerificationResult:
 
 @dataclass(frozen=True)
 class ArtifactVerificationResult:
-    """Output of verify_artifact tamper/staleness check (Proposal §6.6, Appendix B)."""
+    """Output of verify_artifact tamper/staleness check."""
 
     result: Literal["Match", "STALE_ARTIFACT"]
     approved_output_sha256: str
@@ -143,7 +143,7 @@ def _recompute_expected_band_pixels(
     alpha_band: np.ndarray,
     bg: tuple[int, int, int],
 ) -> np.ndarray:
-    """Independent uint32 integer compositing formula (§6.2).
+    """Independent uint32 integer compositing formula.
 
     out = floor((alpha * source + (255 - alpha) * background + 127) / 255)
     """
@@ -227,7 +227,7 @@ def verify_candidate_bytes(
     unsupported_material: bool = False,
     unsupported_material_reason: str = "",
 ) -> VerificationResult:
-    """Verify exported candidate PNG bytes against full §6 / Appendix A / B.2 contract.
+    """Verify exported candidate PNG bytes against the three-zone integrity contract.
 
     Re-decodes the actual exported PNG bytes (A.8), reimplements compositing
     independently with uint32 promotion, never imports `compose`, and delegates
@@ -457,7 +457,7 @@ def verify_candidate_bytes(
     slices = overlap_slices(zones.height, zones.width, placement)
     diff_rgb = np.zeros((h_out, w_out, 3), dtype=np.uint8)
 
-    # 7. Exact core equality (§6.2)
+    # 7. Exact core equality
     if zones.area_C == 0:
         findings.append(
             evaluate_core_equality(
@@ -498,7 +498,7 @@ def verify_candidate_bytes(
             )
         )
 
-    # 8. Independent band recomputation (§6.2, B.2)
+    # 8. Independent band recomputation
     if zones.area_band == 0:
         findings.append(
             evaluate_band_recomputation(
@@ -554,7 +554,7 @@ def verify_candidate_bytes(
             )
         )
 
-    # 9. Exact background colour outside shifted D (§6.2)
+    # 9. Exact background colour outside shifted D
     shifted_d = np.zeros((h_out, w_out), dtype=np.bool_)
     if slices is not None:
         src_y, src_x, out_y, out_x = slices
@@ -602,7 +602,7 @@ def verify_artifact(
     approved_output_sha256: str,
     presented_png_bytes: bytes,
 ) -> ArtifactVerificationResult:
-    """Re-decode a presented PNG and verify its canonical hash against the approved hash (§6.6, Appendix B).
+    """Re-decode a presented PNG and verify its canonical hash against the approved hash.
 
     Never accepts a client-supplied hash; always re-decodes the actual PNG bytes.
     """

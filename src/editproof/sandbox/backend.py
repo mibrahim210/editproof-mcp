@@ -1,13 +1,15 @@
-"""Verification execution backends: LocalBackend (default) and SandcoveryBackend (Tech Stack §4).
+"""Verification execution backends: LocalBackend (default) and SandcoveryBackend.
 
 Contract:
 - `VERIFY_BACKEND`: `local` (default) or `sandcovery`
 - `VERIFY_FALLBACK`: `none` (default) or `local`
 - `SANDCOVERY_API_KEY`: server-side env var only (never hardcoded, logged, or returned)
-- 30 s timeout on sandbox execution
-- On any sandbox error or timeout:
-  - When `VERIFY_FALLBACK=none`: raises `EditProofError("SANDBOX_UNAVAILABLE", ...)` (no verdict issued)
-  - When `VERIFY_FALLBACK=local`: falls back to `LocalBackend` and sets `fallback_used=True` so the report discloses it
+- Single overall 30 s deadline per verification across create, uploads, exec, and read
+  (sandbox destruction is still attempted in `finally` even after deadline expiry)
+- Verifier errors inside the sandbox are returned as structured data (`{"error": code, "message": ...}`)
+  and re-raised directly without ever falling back to host decoding
+- Only transport, timeout/deadline, sandbox-lifecycle, or remote-result-validation failures
+  trigger `SANDBOX_UNAVAILABLE` (or `LocalBackend` fallback with `fallback_used=True` when `VERIFY_FALLBACK=local`)
 - Runs the exact same pinned `core/` verifier code (`verify.py`, `policy.py`, `zones.py`,
   `placement.py`, `canonical.py`, `types.py`, `config.py`; never uploads `compose.py`).
 """
@@ -17,22 +19,37 @@ from __future__ import annotations
 import base64
 import io
 import json
+import math
 import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
 import numpy as np
 from PIL import Image
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
-from editproof.core.canonical import encode_rgb_png
+from editproof.config import CONFIG_VERSION
+from editproof.core.canonical import canonicalize_image, encode_rgb_png, sha256_bytes
 from editproof.core.placement import Placement
-from editproof.core.types import EditProofError, Finding
+from editproof.core.types import EditProofError, ErrorCode, Finding, Verdict
 from editproof.core.verify import VerificationResult, verify_candidate_bytes
 from editproof.core.zones import ZoneMap
 
 SANDBOX_TIMEOUT_SECONDS: int = 30
 _REMOTE_WORK_DIR = "/tmp/editproof_verify"
+
+_VALID_ERROR_CODES: frozenset[str] = frozenset(
+    {
+        "INVALID_INPUT",
+        "UNSUPPORTED_IMAGE",
+        "ATTEMPT_LIMIT",
+        "NOT_PASSED",
+        "STALE_ARTIFACT",
+        "SANDBOX_UNAVAILABLE",
+    }
+)
 
 # Verifier-side modules uploaded to the ephemeral sandbox (compose.py intentionally excluded)
 _PINNED_CORE_FILES: tuple[str, ...] = (
@@ -58,56 +75,84 @@ sys.path.insert(0, "/tmp/editproof_verify/src")
 import numpy as np
 from PIL import Image
 
-from editproof.core.canonical import canonicalize_image, encode_rgb_png
+from editproof.core.canonical import canonicalize_image, encode_rgb_png, sha256_bytes
 from editproof.core.placement import Placement
+from editproof.core.types import EditProofError
 from editproof.core.verify import verify_candidate_bytes
 from editproof.core.zones import compute_zones
 
 
 def main() -> None:
     work = Path("/tmp/editproof_verify")
-    params = json.loads((work / "params.json").read_text(encoding="utf-8"))
+    try:
+        params = json.loads((work / "params.json").read_text(encoding="utf-8"))
 
-    src_canon = canonicalize_image((work / "source.png").read_bytes(), require_png=True)
-    mask_arr = np.ascontiguousarray(
-        np.asarray(Image.open(io.BytesIO((work / "mask.png").read_bytes())).convert("L"), dtype=np.uint8)
-    )
-    zones = compute_zones(mask_arr)
-    cand_bytes = (work / "candidate.png").read_bytes()
-    alpha_path = work / "alpha.png"
-    alpha_bytes = alpha_path.read_bytes() if alpha_path.is_file() else None
+        src_canon = canonicalize_image((work / "source.png").read_bytes(), require_png=True)
+        mask_arr = np.ascontiguousarray(
+            np.asarray(Image.open(io.BytesIO((work / "mask.png").read_bytes())).convert("L"), dtype=np.uint8)
+        )
+        zones = compute_zones(mask_arr)
+        cand_bytes = (work / "candidate.png").read_bytes()
+        alpha_path = work / "alpha.png"
+        alpha_bytes = alpha_path.read_bytes() if alpha_path.is_file() else None
 
-    placement = Placement(**params["placement"])
-    bg = tuple(int(c) for c in params["background_rgb"])
-    use_soft = bool(params.get("use_soft_mask", False))
+        placement = Placement(**params["placement"])
+        bg = tuple(int(c) for c in params["background_rgb"])
+        use_soft = bool(params.get("use_soft_mask", False))
 
-    res = verify_candidate_bytes(
-        src_canon.rgb,
-        zones,
-        cand_bytes,
-        placement,
-        bg,
-        alpha_png_bytes=alpha_bytes,
-        soft_mask=mask_arr if use_soft else None,
-        uncertainty_na_reason=str(params.get("uncertainty_na_reason", "")),
-        unsupported_material=bool(params.get("unsupported_material", False)),
-        unsupported_material_reason=str(params.get("unsupported_material_reason", "")),
-    )
+        res = verify_candidate_bytes(
+            src_canon.rgb,
+            zones,
+            cand_bytes,
+            placement,
+            bg,
+            alpha_png_bytes=alpha_bytes,
+            soft_mask=mask_arr if use_soft else None,
+            uncertainty_na_reason=str(params.get("uncertainty_na_reason", "")),
+            unsupported_material=bool(params.get("unsupported_material", False)),
+            unsupported_material_reason=str(params.get("unsupported_material_reason", "")),
+        )
 
-    diff_b64 = base64.b64encode(encode_rgb_png(res.diff_rgb)).decode("ascii") if res.diff_rgb is not None else None
-    out = {
-        "verdict": res.verdict,
-        "checks": [c.model_dump() for c in res.checks],
-        "verified_output_sha256": res.verified_output_sha256,
-        "config_version": res.config_version,
-        "diff_png_b64": diff_b64,
-    }
+        diff_b64 = base64.b64encode(encode_rgb_png(res.diff_rgb)).decode("ascii") if res.diff_rgb is not None else None
+        out = {
+            "verdict": res.verdict,
+            "checks": [c.model_dump(mode="json") for c in res.checks],
+            "verified_output_sha256": res.verified_output_sha256,
+            "candidate_file_sha256": sha256_bytes(cand_bytes),
+            "config_version": res.config_version,
+            "diff_png_b64": diff_b64,
+        }
+    except EditProofError as exc:
+        out = {
+            "error": exc.code,
+            "message": exc.message,
+        }
     (work / "result.json").write_text(json.dumps(out), encoding="utf-8")
 
 
 if __name__ == "__main__":
     main()
 '''
+
+
+class _RemoteVerificationPayload(BaseModel):
+    """Strict host-side schema validation for results returned from a sandbox."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    verdict: Verdict
+    checks: list[Finding]
+    verified_output_sha256: str | None
+    candidate_file_sha256: str
+    config_version: str
+    diff_png_b64: str | None = None
+
+    @field_validator("checks")
+    @classmethod
+    def _non_empty_checks(cls, value: list[Finding]) -> list[Finding]:
+        if not value:
+            raise ValueError("Remote verification returned an empty checks list.")
+        return value
 
 
 @dataclass(frozen=True)
@@ -174,12 +219,109 @@ def _encode_gray_png(arr: np.ndarray) -> bytes:
     return buf.getvalue()
 
 
+def _remaining_seconds(deadline: float, stage: str, total_budget: int) -> float:
+    rem = deadline - time.monotonic()
+    if rem <= 0.0:
+        raise EditProofError(
+            "SANDBOX_UNAVAILABLE",
+            f"Sandbox verification exceeded overall {total_budget}s deadline before {stage}.",
+        )
+    return rem
+
+
+def _validate_remote_result(
+    data: Any,
+    inputs: VerifyInputs,
+    sandbox_id: str,
+) -> BackendVerificationResult:
+    """Validate remote JSON payload, verdict, schema, config_version, and output hash on the host."""
+    if not isinstance(data, dict):
+        raise EditProofError("SANDBOX_UNAVAILABLE", "Sandbox returned non-object JSON payload.")
+
+    # Structured verifier error: re-raise directly as EditProofError (never fall back to host decode)
+    if "error" in data:
+        raw_code = str(data.get("error", ""))
+        message = str(data.get("message", "Verifier error inside sandbox."))
+        if raw_code in _VALID_ERROR_CODES and raw_code != "SANDBOX_UNAVAILABLE":
+            raise EditProofError(raw_code, message)  # type: ignore[arg-type]
+        raise EditProofError("SANDBOX_UNAVAILABLE", f"Sandbox returned invalid error code: {raw_code!r}")
+
+    try:
+        payload = _RemoteVerificationPayload.model_validate(data)
+    except ValidationError as exc:
+        raise EditProofError(
+            "SANDBOX_UNAVAILABLE",
+            f"Sandbox returned malformed verification result: {exc}",
+        ) from exc
+
+    if payload.config_version != CONFIG_VERSION:
+        raise EditProofError(
+            "SANDBOX_UNAVAILABLE",
+            f"Sandbox config_version mismatch: expected {CONFIG_VERSION!r}, got {payload.config_version!r}.",
+        )
+
+    expected_file_sha = sha256_bytes(inputs.candidate_png_bytes)
+    if payload.candidate_file_sha256 != expected_file_sha:
+        raise EditProofError(
+            "SANDBOX_UNAVAILABLE",
+            f"Sandbox candidate file SHA-256 mismatch: expected {expected_file_sha}, got {payload.candidate_file_sha256}.",
+        )
+
+    if payload.verified_output_sha256 is None:
+        if payload.verdict != "Reject":
+            raise EditProofError(
+                "SANDBOX_UNAVAILABLE",
+                f"Sandbox returned verdict={payload.verdict!r} without verified_output_sha256.",
+            )
+    else:
+        try:
+            host_canon = canonicalize_image(inputs.candidate_png_bytes, require_png=True)
+        except EditProofError as exc:
+            raise EditProofError(
+                "SANDBOX_UNAVAILABLE",
+                f"Sandbox claimed verified_output_sha256 for a candidate the host could not decode as PNG: {exc.message}",
+            ) from exc
+        if payload.verified_output_sha256 != host_canon.canonical_sha256:
+            raise EditProofError(
+                "SANDBOX_UNAVAILABLE",
+                f"Sandbox verified_output_sha256 mismatch: expected {host_canon.canonical_sha256}, got {payload.verified_output_sha256}.",
+            )
+
+    diff_rgb: np.ndarray | None = None
+    if payload.diff_png_b64 is not None:
+        try:
+            diff_bytes = base64.b64decode(payload.diff_png_b64, validate=True)
+            diff_rgb = np.ascontiguousarray(
+                np.asarray(Image.open(io.BytesIO(diff_bytes)).convert("RGB"), dtype=np.uint8)
+            )
+        except Exception as exc:
+            raise EditProofError(
+                "SANDBOX_UNAVAILABLE",
+                f"Sandbox returned invalid diff_png_b64 payload: {exc}",
+            ) from exc
+
+    ver_res = VerificationResult(
+        verdict=payload.verdict,
+        checks=tuple(payload.checks),
+        verified_output_sha256=payload.verified_output_sha256,
+        config_version=payload.config_version,
+        diff_rgb=diff_rgb,
+    )
+    return BackendVerificationResult(
+        result=ver_res,
+        backend="sandcovery",
+        sandbox_run_id=sandbox_id,
+        fallback_used=False,
+    )
+
+
 class SandcoveryBackend:
     """Ephemeral Sandcovery sandbox backend using `sandcovery` SDK (`SANDCOVERY_API_KEY`).
 
     Uploads source canonical PNG, mask PNG, optional alpha PNG, candidate PNG, and the
     pinned verifier-side `core/` files to an ephemeral sandbox, executes the same
-    verifier with a 30 s timeout, and parses the JSON result.
+    verifier under a single overall 30 s deadline, validates the returned JSON result,
+    and destroys the sandbox in `finally`.
     """
 
     def __init__(
@@ -201,9 +343,11 @@ class SandcoveryBackend:
         self._image = image or os.environ.get("SANDCOVERY_IMAGE", "").strip() or None
         self._local = LocalBackend()
 
-    def _handle_failure(self, reason: str, sandbox_id: str | None = None) -> BackendVerificationResult:
+    def _handle_unavailable(
+        self, inputs: VerifyInputs, reason: str, sandbox_id: str | None = None
+    ) -> BackendVerificationResult:
         if self._fallback == "local":
-            local_res = self._local.verify(self._last_inputs)  # type: ignore[attr-defined]
+            local_res = self._local.verify(inputs)
             return BackendVerificationResult(
                 result=local_res.result,
                 backend="local",
@@ -228,10 +372,12 @@ class SandcoveryBackend:
                 f"sandcovery package is not installed: {exc}",
             ) from exc
 
+        deadline = time.monotonic() + float(self._timeout_seconds)
         pkg_root = Path(__file__).resolve().parent.parent
         client = Sandcovery(api_key=self._api_key, timeout=float(self._timeout_seconds))
         sandbox_id: str | None = None
         try:
+            _remaining_seconds(deadline, "create", self._timeout_seconds)
             create_kwargs: dict[str, Any] = {
                 "ttl_seconds": 120,
                 "egress": {"mode": "deny_all"},
@@ -245,12 +391,14 @@ class SandcoveryBackend:
             sandbox_id = str(sb.id)
 
             # Upload minimal package __init__.py and pinned verifier-side core/ files
+            _remaining_seconds(deadline, "upload_code", self._timeout_seconds)
             client.sandboxes.write_file(
                 sandbox_id,
                 f"{_REMOTE_WORK_DIR}/src/editproof/__init__.py",
                 '"""Pinned verifier subset."""\n',
             )
             for rel in _PINNED_CORE_FILES:
+                _remaining_seconds(deadline, f"upload_{rel}", self._timeout_seconds)
                 content = (pkg_root / rel).read_bytes()
                 client.sandboxes.write_file(
                     sandbox_id,
@@ -259,6 +407,7 @@ class SandcoveryBackend:
                 )
 
             # Upload verification inputs
+            _remaining_seconds(deadline, "upload_inputs", self._timeout_seconds)
             client.sandboxes.write_file(
                 sandbox_id, f"{_REMOTE_WORK_DIR}/source.png", encode_rgb_png(inputs.source_rgb)
             )
@@ -288,10 +437,11 @@ class SandcoveryBackend:
                 sandbox_id, f"{_REMOTE_WORK_DIR}/_run_verify.py", _SANDBOX_RUNNER_SCRIPT
             )
 
+            rem_exec = _remaining_seconds(deadline, "exec", self._timeout_seconds)
             exec_res = client.sandboxes.exec(
                 sandbox_id,
                 f"python3 {_REMOTE_WORK_DIR}/_run_verify.py",
-                timeout_seconds=self._timeout_seconds,
+                timeout_seconds=max(1, int(math.ceil(rem_exec))),
             )
             if exec_res.exit_code != 0:
                 raise EditProofError(
@@ -299,30 +449,20 @@ class SandcoveryBackend:
                     f"Sandbox verifier exited with code {exec_res.exit_code}: {exec_res.stderr[:400]}",
                 )
 
+            _remaining_seconds(deadline, "read_result", self._timeout_seconds)
             raw_result = client.sandboxes.read_file(sandbox_id, f"{_REMOTE_WORK_DIR}/result.json")
-            data = json.loads(raw_result.decode("utf-8"))
+            _remaining_seconds(deadline, "validate_result", self._timeout_seconds)
 
-            diff_rgb: np.ndarray | None = None
-            if data.get("diff_png_b64"):
-                diff_bytes = base64.b64decode(data["diff_png_b64"])
-                diff_rgb = np.ascontiguousarray(
-                    np.asarray(Image.open(io.BytesIO(diff_bytes)).convert("RGB"), dtype=np.uint8)
-                )
+            try:
+                data = json.loads(raw_result.decode("utf-8"))
+            except Exception as exc:
+                raise EditProofError(
+                    "SANDBOX_UNAVAILABLE", f"Sandbox returned invalid JSON: {exc}"
+                ) from exc
 
-            ver_res = VerificationResult(
-                verdict=data["verdict"],
-                checks=tuple(Finding(**c) for c in data["checks"]),
-                verified_output_sha256=data["verified_output_sha256"],
-                config_version=data["config_version"],
-                diff_rgb=diff_rgb,
-            )
-            return BackendVerificationResult(
-                result=ver_res,
-                backend="sandcovery",
-                sandbox_run_id=sandbox_id,
-                fallback_used=False,
-            )
+            return _validate_remote_result(data, inputs, sandbox_id)
         finally:
+            # Always attempt cleanup even if the overall deadline expired
             if sandbox_id is not None:
                 try:
                     client.sandboxes.destroy(sandbox_id)
@@ -334,15 +474,16 @@ class SandcoveryBackend:
                 pass
 
     def verify(self, inputs: VerifyInputs) -> BackendVerificationResult:
-        self._last_inputs = inputs
         try:
             return self._run_in_sandbox(inputs)
         except EditProofError as exc:
             if exc.code == "SANDBOX_UNAVAILABLE":
-                return self._handle_failure(exc.message)
+                return self._handle_unavailable(inputs, exc.message)
+            # Non-SANDBOX_UNAVAILABLE EditProofError came from the verifier itself:
+            # never fall back to decoding the candidate on the host.
             raise
         except Exception as exc:
-            return self._handle_failure(f"Sandcovery sandbox verification failed: {exc}")
+            return self._handle_unavailable(inputs, f"Sandcovery sandbox verification failed: {exc}")
 
 
 def get_verify_backend(

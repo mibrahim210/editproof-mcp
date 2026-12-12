@@ -31,7 +31,7 @@ from editproof.store import DEFAULT_WORKSPACE_ID, Store, new_id
 
 
 # ---------------------------------------------------------------------------
-# Appendix B Pydantic v2 Tool Input / Output Models
+# Pydantic v2 Tool Input / Output Models
 # ---------------------------------------------------------------------------
 
 

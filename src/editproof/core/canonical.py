@@ -1,4 +1,4 @@
-"""Canonical image decoding and hashing (Proposal §6.1, A.9; Tech Stack §4).
+"""Canonical image decoding and hashing.
 
 Must not silently flatten transparency or resize oversized images.
 """
@@ -144,7 +144,7 @@ def canonicalize_image(
             f"Images with transparency (mode={img.mode}) are not supported; transparency is never silently flattened.",
         )
 
-    # Reject 16-bit inputs conservatively (MVP accepts 8-bit sRGB still images only; §6.1)
+    # Reject 16-bit inputs conservatively (MVP accepts 8-bit sRGB still images only)
     ihdr_bit_depth = _png_ihdr_bit_depth(raw) if source_format == "PNG" else None
     is_16bit_mode = img.mode.startswith("I;16") or img.mode == "I"
     if ihdr_bit_depth == 16 or is_16bit_mode:

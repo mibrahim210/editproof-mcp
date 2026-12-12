@@ -105,6 +105,8 @@ def test_no_legacy_name_in_public_files() -> None:
         "shelf" + "ready",
         "sieva" + "xis",
         "omni" + "brand",
+        "proposal " + "§",
+        "tech stack " + "§",
     )
     skip_dirs = {
         "_internal",
@@ -120,6 +122,10 @@ def test_no_legacy_name_in_public_files() -> None:
         rel_parts = path.relative_to(repo_root).parts
         if rel_parts and rel_parts[0] == "data":
             continue
+        if rel_parts[:2] in (("tests", "independent"), ("eval", "labels"), ("eval", "fixtures")):
+            continue
+        if rel_parts == ("eval", "make_fixtures.py"):
+            continue
         if any(part in skip_dirs for part in rel_parts):
             continue
         try:
@@ -127,4 +133,4 @@ def test_no_legacy_name_in_public_files() -> None:
         except UnicodeDecodeError:
             continue
         for needle in forbidden:
-            assert needle not in text, f"Forbidden legacy/private term found in {path}"
+            assert needle not in text, f"Forbidden internal/legacy term {needle!r} found in {path}"

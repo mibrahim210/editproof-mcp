@@ -1,4 +1,4 @@
-"""Reference compositor for EditProof (Proposal §6.2; Tech Stack §4).
+"""Reference compositor for EditProof.
 
 This module is the reference editor only.
 `core/verify.py` MUST NEVER import this module in any form.
@@ -49,7 +49,7 @@ def composite_pixels(
     alpha: np.ndarray,
     background_rgb: tuple[int, int, int],
 ) -> np.ndarray:
-    """Exact integer compositing formula (Proposal §6.2) with uint32 promotion.
+    """Exact integer compositing formula with uint32 promotion.
 
     out = floor((alpha * source + (255 - alpha) * background + 127) / 255)
     """

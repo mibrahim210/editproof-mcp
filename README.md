@@ -72,14 +72,15 @@ PUBLIC_HOST=127.0.0.1 PORT=8000 uv run --frozen editproof --transport http --hos
 ### Run the demo agents
 
 ```bash
-# Deliberate failure-injection demo (Proposal §8: crop through strap, faded strap vs recomputation baseline, tamper)
+# Deliberate failure-injection demo (crop through strap, faded strap vs recomputation baseline, post-approval tamper)
 uv run --frozen python agent/demo_attacks.py --transport stdio
 
 # Reference scripted client
 uv run --frozen python agent/demo_agent.py --image path/to/product.png --transport stdio
 
-# Real Gemini LLM agent (requires GEMINI_API_KEY in env and google-genai installed)
-GEMINI_API_KEY=... uv run --frozen python agent/gemini_agent.py --image path/to/product.png --transport stdio
+# Real Gemini LLM agent (install google-genai into the active venv, then run with --no-sync and GEMINI_API_KEY)
+uv pip install google-genai
+GEMINI_API_KEY=... uv run --no-sync python agent/gemini_agent.py --image path/to/product.png --transport stdio
 ```
 
 ---

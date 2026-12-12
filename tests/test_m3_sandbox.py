@@ -99,7 +99,7 @@ def test_local_backend_default_and_invalid_backend_name(monkeypatch: pytest.Monk
 def test_sandcovery_unreachable_no_fallback_raises_sandbox_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Tech Stack §8: Sandcovery unreachable, VERIFY_FALLBACK=none -> SANDBOX_UNAVAILABLE, no verdict issued."""
+    """Sandcovery unreachable with VERIFY_FALLBACK=none -> SANDBOX_UNAVAILABLE, no verdict issued."""
     monkeypatch.delenv("SANDCOVERY_API_KEY", raising=False)
     monkeypatch.setenv("VERIFY_FALLBACK", "none")
 
@@ -245,6 +245,168 @@ def test_sandcovery_protocol_and_runner_script_match_local_backend(
     assert [c.model_dump(mode="json") for c in sb_res.result.checks] == [
         c.model_dump(mode="json") for c in local_res.result.checks
     ]
+
+
+def test_sandcovery_structured_verifier_error_never_falls_back_to_host(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verifier errors returned as structured JSON are re-raised directly; never decoded on host."""
+    import json as _json
+    import sandcovery
+
+    local_called = {"n": 0}
+    destroyed: list[str] = []
+
+    class _FakeSandboxes:
+        def create(self, **kwargs):
+            return SimpleNamespace(id="sb_err")
+
+        def write_file(self, sandbox_id: str, path: str, content: bytes | str):
+            pass
+
+        def exec(self, sandbox_id: str, command: str, **options):
+            return SimpleNamespace(exit_code=0, stdout="", stderr="")
+
+        def read_file(self, sandbox_id: str, path: str) -> bytes:
+            return _json.dumps({"error": "INVALID_INPUT", "message": "bad params"}).encode("utf-8")
+
+        def destroy(self, sandbox_id: str):
+            destroyed.append(sandbox_id)
+
+    class _FakeSandcovery:
+        def __init__(self, **kwargs):
+            self.sandboxes = _FakeSandboxes()
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(sandcovery, "Sandcovery", _FakeSandcovery)
+
+    backend = SandcoveryBackend(api_key="dummy-key", timeout_seconds=30, fallback="local")
+
+    def _boom(_inputs):
+        local_called["n"] += 1
+        raise AssertionError("Host LocalBackend must never be called for a structured verifier error")
+
+    monkeypatch.setattr(backend._local, "verify", _boom)
+
+    with pytest.raises(EditProofError) as exc_info:
+        backend.verify(_make_inputs("valid"))
+    assert exc_info.value.code == "INVALID_INPUT"
+    assert local_called["n"] == 0
+    assert destroyed == ["sb_err"]
+
+
+def test_sandcovery_overall_deadline_enforced_and_destroys_sandbox(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Single overall 30 s deadline stops before exec and still destroys the sandbox in finally."""
+    import sandcovery
+    from editproof.sandbox import backend as backend_mod
+
+    destroyed: list[str] = []
+    exec_called = {"n": 0}
+    clock = {"t": 100.0}
+
+    def _fake_monotonic() -> float:
+        return clock["t"]
+
+    class _FakeSandboxes:
+        def create(self, **kwargs):
+            clock["t"] += 20.0
+            return SimpleNamespace(id="sb_slow")
+
+        def write_file(self, sandbox_id: str, path: str, content: bytes | str):
+            clock["t"] += 15.0  # pushes elapsed past 30 s budget
+
+        def exec(self, sandbox_id: str, command: str, **options):
+            exec_called["n"] += 1
+            return SimpleNamespace(exit_code=0, stdout="", stderr="")
+
+        def destroy(self, sandbox_id: str):
+            destroyed.append(sandbox_id)
+
+    class _FakeSandcovery:
+        def __init__(self, **kwargs):
+            self.sandboxes = _FakeSandboxes()
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(sandcovery, "Sandcovery", _FakeSandcovery)
+    monkeypatch.setattr(backend_mod.time, "monotonic", _fake_monotonic)
+
+    backend = SandcoveryBackend(api_key="dummy-key", timeout_seconds=30, fallback="none")
+    with pytest.raises(EditProofError) as exc_info:
+        backend.verify(_make_inputs("valid"))
+    assert exc_info.value.code == "SANDBOX_UNAVAILABLE"
+    assert "deadline" in exc_info.value.message.lower()
+    assert exec_called["n"] == 0
+    assert destroyed == ["sb_slow"]
+
+
+@pytest.mark.parametrize("tamper_kind", ["bad_verdict", "hash_mismatch", "pass_without_hash"])
+def test_sandcovery_rejects_invalid_remote_result_and_supports_fallback(
+    monkeypatch: pytest.MonkeyPatch, tamper_kind: str
+) -> None:
+    """Host validates verdict, schema, and verified_output_sha256; mismatch -> SANDBOX_UNAVAILABLE or fallback."""
+    import json as _json
+    import sandcovery
+    from editproof.core.canonical import sha256_bytes
+
+    inp = _make_inputs("valid")
+    local_res = LocalBackend().verify(inp).result
+
+    payload = {
+        "verdict": local_res.verdict,
+        "checks": [c.model_dump(mode="json") for c in local_res.checks],
+        "verified_output_sha256": local_res.verified_output_sha256,
+        "candidate_file_sha256": sha256_bytes(inp.candidate_png_bytes),
+        "config_version": local_res.config_version,
+        "diff_png_b64": None,
+    }
+    if tamper_kind == "bad_verdict":
+        payload["verdict"] = "BOGUS"
+    elif tamper_kind == "hash_mismatch":
+        payload["verified_output_sha256"] = "0" * 64
+    elif tamper_kind == "pass_without_hash":
+        payload["verified_output_sha256"] = None
+
+    class _FakeSandboxes:
+        def create(self, **kwargs):
+            return SimpleNamespace(id="sb_bad")
+
+        def write_file(self, sandbox_id: str, path: str, content: bytes | str):
+            pass
+
+        def exec(self, sandbox_id: str, command: str, **options):
+            return SimpleNamespace(exit_code=0, stdout="", stderr="")
+
+        def read_file(self, sandbox_id: str, path: str) -> bytes:
+            return _json.dumps(payload).encode("utf-8")
+
+        def destroy(self, sandbox_id: str):
+            pass
+
+    class _FakeSandcovery:
+        def __init__(self, **kwargs):
+            self.sandboxes = _FakeSandboxes()
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(sandcovery, "Sandcovery", _FakeSandcovery)
+
+    # With fallback=none -> SANDBOX_UNAVAILABLE
+    with pytest.raises(EditProofError) as exc_info:
+        SandcoveryBackend(api_key="dummy-key", timeout_seconds=30, fallback="none").verify(inp)
+    assert exc_info.value.code == "SANDBOX_UNAVAILABLE"
+
+    # With fallback=local -> falls back cleanly with fallback_used=True
+    fb_res = SandcoveryBackend(api_key="dummy-key", timeout_seconds=30, fallback="local").verify(inp)
+    assert fb_res.backend == "local"
+    assert fb_res.fallback_used is True
+    assert fb_res.result.verdict == local_res.verdict
 
 
 def test_live_sandcovery_parity_on_challenge_fixtures() -> None:
