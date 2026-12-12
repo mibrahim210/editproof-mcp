@@ -28,13 +28,14 @@ models_cache/
 weights/
 *.onnx
 
-# Local real-photo fixtures
+# Local real-photo fixtures and their local-only evaluation outputs
 fixtures/*.jpg
 fixtures/*.jpeg
 fixtures/*.png
 fixtures/*.webp
 !fixtures/.gitkeep
 eval/fixtures/real/
+eval/results/real_local_*
 
 # OS / editor
 .DS_Store
