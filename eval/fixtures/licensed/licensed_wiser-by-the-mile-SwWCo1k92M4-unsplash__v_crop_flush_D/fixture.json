@@ -1,0 +1,25 @@
+{
+ "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
+ "files": {
+  "candidate": "fixtures/licensed/licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__v_crop_flush_D/candidate.png",
+  "alpha_png": "fixtures/licensed/licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__v_crop_flush_D/alpha.png",
+  "mask": "fixtures/licensed/sources/licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash/mask.png",
+  "source": "fixtures/licensed/sources/licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash/source.png"
+ },
+ "placement": {
+  "canvas": [
+   528,
+   722
+  ],
+  "offset": [
+   -60,
+   -417
+  ]
+ },
+ "background_rgb": [
+  255,
+  255,
+  255
+ ],
+ "alpha_declared": true
+}

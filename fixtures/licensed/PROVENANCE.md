@@ -1,37 +1,53 @@
 # Provenance of the licensed stock photos
 
-These four photos are the public real-photo fixtures for the EditProof challenge set. All source, photographer,
-page-URL and licence fields below are **TODO: confirm**: the files are named `bag1`–`bag4`, so none of them can be
-traced to a site, photographer or photo page from the file name, and the files carry no EXIF/XMP author or licence
-metadata (only an ICC colour profile). Nothing below has been guessed.
+These four photos are the public real-photo fixtures for the EditProof challenge set. Three were downloaded from
+Unsplash with their original file names (`<photographer>-<photo-id>-unsplash.jpg`); the photo ID in the name is the
+last part of the photo page URL. The fourth has a CDN-style name that does not identify a photo page; its source is
+**not confirmed** (see below). Nothing here has been guessed: every field marked TODO is unknown.
 
-| File | Site | Photographer | Photo page URL | Licence | Date downloaded | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| `bag1.jpg` | TODO: confirm (Unsplash or Pexels) | TODO: confirm | TODO: confirm | TODO: confirm (Unsplash Licence or Pexels Licence) | 2026-12-11 (file timestamp 21:29; TODO: confirm) | No visible logo or brand text. Black structured handbag with two attached top handles and a side strap ring. Flat yellow-green studio background. 1171×781. |
-| `bag2.jpg` | TODO: confirm | TODO: confirm | TODO: confirm | TODO: confirm | 2026-12-11 (21:29; TODO: confirm) | No visible logo or brand text (silver clasp only). Yellow crocodile-pattern bag with one attached top handle. Light grey-blue background with a soft floor shadow. 1074×805. |
-| `bag3.jpg` | TODO: confirm | TODO: confirm | TODO: confirm | TODO: confirm | 2026-12-11 (21:29; TODO: confirm) | No visible logo or brand text. Dark grey tote with two attached handles and a detached shoulder strap lying on the pedestal. Peach gradient background with dried grasses and paper props (not in the mask). 711×1005. |
-| `bag4.jpg` | TODO: confirm | TODO: confirm | TODO: confirm | TODO: confirm | 2026-12-11 (21:33; TODO: confirm) | No visible logo or brand text; embroidered grapes and hummingbird are decoration, not a mark. Brown woven tote with one wide attached handle. Cream background. 760×959. |
+Downloaded: 2026-12-13 (all four). Licence for the three Unsplash photos: the Unsplash License
+(<https://unsplash.com/license>), as shown on each photo page when checked on 2026-12-13 ("Free to use under the
+Unsplash License"). The licence permits use without attribution; credit is given here anyway.
 
-## Format note
+| File | Photographer | Photo page | Licence | Confirmed |
+| --- | --- | --- | --- | --- |
+| `irene-kredenets-tcVH_BwHtrc-unsplash.jpg` | Irene Kredenets (@ikredenets) | <https://unsplash.com/photos/tcVH_BwHtrc> | Unsplash License | Page fetched 2026-12-13: photographer, licence, title "Brown leather handbag on white surface", published 2020-08-27 |
+| `kimia-kazemi-dfBa1wgTqKc-unsplash.jpg` | kimia kazemi (@kimick) | <https://unsplash.com/photos/dfBa1wgTqKc> | Unsplash License | Page fetched 2026-12-13: photographer, licence, title "A black leather duffel bag rests against a white wall", published 2025-09-22 |
+| `wiser-by-the-mile-SwWCo1k92M4-unsplash.jpg` | Wiser by the Mile (@wiserbythemile) | <https://unsplash.com/photos/SwWCo1k92M4> | Unsplash License | Page fetched 2026-12-13: photographer, licence, title "red leather backpack on white wall", published 2021-06-01 |
+| `photo-1657603738389-951c374b740c.avif` | TODO: confirm | TODO: confirm | TODO: confirm (presumably Unsplash: the name is an `images.unsplash.com/photo-...` CDN id, but that id does not give a photo page and no page was found) | **No.** The file carries no author or licence metadata (only an ICC colour profile) |
 
-All four files are AVIF images (`ftypavif` header) saved with a `.jpg` extension. Pillow decodes them and the project's
-canonicalisation handles them, but the extension is misleading. The fixtures use PNG copies of the decoded,
-sRGB-converted pixels, not these files.
+If the fourth photo's source and licence cannot be confirmed before the repository is made public, remove it, its mask
+and its derived fixtures (`eval/fixtures/licensed/licensed_photo-1657603738389-951c374b740c__*` and
+`.../sources/licensed_photo-1657603738389-951c374b740c`).
+
+## What is in each photo
+
+| File | Original size | Content | Visible logo or text |
+| --- | --- | --- | --- |
+| `irene-kredenets-...jpg` | 3017×3780 | Brown woven-leather bag with a gold chain strap, plain light-grey background | None |
+| `kimia-kazemi-...jpg` | 3456×4608 | Black soft round leather bag leaning on a white wall, hard cast shadow on the right | None (small metal rings and a zip) |
+| `photo-1657603738389-...avif` | 1170×780 | Tan leather crossbody bag with its strap lying in front, grey studio background (AVIF, ICC-tagged) | None |
+| `wiser-by-the-mile-...jpg` | 4912×7360 | Burgundy leather backpack on a lilac background | A faint embossed shield-shaped emblem on the front panel (a debossed mark, no letters); it lies inside the product mask |
 
 ## What is derived from them
 
-- `bagN_mask.png`: approximate product masks made by colour-distance / darkness thresholding
-  (`eval/make_licensed_masks.py`; no ML model). They are declared inputs to the verifier, not a segmentation benchmark.
-  Known imperfections: small gaps along bag2's flap-lining edge, a few dried-flower specks next to bag3, a sliver of floor
-  shadow under bag4.
-- `eval/fixtures/licensed/`: damaged and valid edit candidates generated from the photos by `eval/make_fixtures.py`.
-  Labels are in `eval/labels/expected.json` under the `licensed` key.
-- At these resolutions (short side 711–805 px) the realised radii are r_core 2 and r_band 3, so the handles (about
-  20 px wide) lie inside the exact-equality core and are not thin regions; only small junction slivers are. The
-  strap-erasure and strap-fade fixtures on these photos therefore act on small regions. The thin-strap cases are covered
-  by the synthetic set.
+- **Working copies.** The project rejects images over 4096 px, so the fixture generator (`eval/make_fixtures.py`)
+  downscales each photo to a 1200 px long side (Pillow LANCZOS; the AVIF is already smaller and is used as is). The
+  fixtures, masks and results all refer to these working copies, not the originals; resizing is outside the verifier's
+  guarantee (no scaling in the MVP).
+- **Masks** (`<file stem>_mask.png`, 255 = product): approximate masks made with the generic threshold tool
+  `eval/make_real_masks.py` (no ML model), with `--max-side 1200` and per-photo settings:
+  - irene: `--mode distance --threshold 75 --fill-holes --keep-largest`
+  - kimia: `--mode dark --threshold 60 --close 50 --fill-holes --open 60 --keep-largest`
+  - avif: `--mode chroma --threshold 45 --dark-below 70 --fill-holes --keep-largest`
+  - wiser: `--mode distance --threshold 55 --open 6 --fill-holes --keep-largest`
 
-## Before this repository is made public
-
-Fill in every TODO above from the original download pages, attach the licence text or link per file, and add any
-attribution the licence requests. If a photo's licence cannot be confirmed, remove it and its derived fixtures.
+  They are declared inputs to the verifier, not a segmentation benchmark. Each was checked by eye on an outline
+  overlay. Known imperfections: kimia's mask includes a strip of the cast shadow on the right and its outline is
+  smoothed, so a part of the top fold may be clipped; wiser's mask includes a thin sliver of floor shadow under the
+  bag; irene's chain-link gaps are filled (the links lie in front of the bag body); the avif's buckle and clips are
+  only partly inside the mask.
+- **Fixtures** (`eval/fixtures/licensed/`): damaged and valid edit candidates generated from the working copies by
+  `eval/make_fixtures.py`. Labels are in `eval/labels/expected.json` under the `licensed` key. Recipes that need a
+  thin attached strap (erased, faded, omitted-from-mask) were generated only for the two photos where the zone
+  analysis finds a thin strap or chain (irene, avif); kimia and wiser get the general recipes only.

@@ -1,5 +1,5 @@
 """Independent M4 security checks: path traversal on the read routes, SSRF/URL loader, approve bypass,
-stored-XSS sinks in web/index.html, and u2netp weights not committed. Written from the spec (tech stack 6)."""
+stored-XSS sinks in web/index.html, and u2netp weights not committed. Written from the spec (the written spec)."""
 import json
 import re
 import socket

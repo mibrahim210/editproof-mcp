@@ -1,7 +1,7 @@
 """Independent M2 checks on approval binding, verify_artifact, attempt budget and workspace scoping.
 
 Drives the project's Store + verify_candidate_bytes with my pre-labelled fixtures; the expectations come
-from the spec (Tech Stack section 8, proposal 6.5/6.6, A.9), not from reading the implementation's tests.
+from the spec (the written spec), not from reading the implementation's tests.
 """
 import hashlib
 import io
@@ -177,7 +177,7 @@ def test_report_carries_realised_widths_config_version_and_no_payloads(store):
     assert "not" in blob and "certif" in blob  # non-certification disclaimer present
 
 
-# ---- recomputation-only baseline (proposal 9): core + band + background equality, nothing else
+# ---- recomputation-only baseline (spec): core + band + background equality, nothing else
 RECOMPUTE_ONLY = {"core_exact_equality", "band_recomputation", "background_exact_colour", "d_containment",
                   "candidate_format", "canvas_dimensions"}
 

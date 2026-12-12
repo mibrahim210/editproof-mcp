@@ -1,0 +1,25 @@
+{
+ "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
+ "files": {
+  "candidate": "fixtures/licensed/licensed_irene-kredenets-tcVH_BwHtrc-unsplash__v_crop_flush_D/candidate.png",
+  "alpha_png": "fixtures/licensed/licensed_irene-kredenets-tcVH_BwHtrc-unsplash__v_crop_flush_D/alpha.png",
+  "mask": "fixtures/licensed/sources/licensed_irene-kredenets-tcVH_BwHtrc-unsplash/mask.png",
+  "source": "fixtures/licensed/sources/licensed_irene-kredenets-tcVH_BwHtrc-unsplash/source.png"
+ },
+ "placement": {
+  "canvas": [
+   801,
+   573
+  ],
+  "offset": [
+   -99,
+   -463
+  ]
+ },
+ "background_rgb": [
+  255,
+  255,
+  255
+ ],
+ "alpha_declared": true
+}

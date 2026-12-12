@@ -1,21 +1,21 @@
 {
- "config_assumed": "Appendix A constants (own copy)",
+ "config_assumed": "declared threshold constants (own copy)",
  "licensed": {
-  "licensed_bag1__a_jpeg_candidate": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__a_jpeg_candidate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "format_policy_not_png",
    "expected_verdict": "Reject",
    "group": "artifact",
    "harmful": true,
-   "intent": "valid edit delivered as JPEG (tech stack section 8: JPEG candidate -> Reject)",
+   "intent": "valid edit delivered as JPEG (JPEG candidate -> Reject)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "a_jpeg_candidate",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "core"
   },
-  "licensed_bag1__b_pixel_off": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__b_pixel_off": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "background_mismatch",
@@ -25,26 +25,24 @@
    "intent": "one background pixel off by 1",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "b_pixel_off",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "core"
   },
-  "licensed_bag1__c_color_shift": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__c_color_shift": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "core_pixel_mismatch",
@@ -54,26 +52,24 @@
    "intent": "+5 on red over the entire core (subtle colour shift)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "c_color_shift",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "core"
   },
-  "licensed_bag1__c_crop_through_core": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__c_crop_through_core": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "D_not_inside_canvas",
@@ -84,10 +80,10 @@
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "c_crop_through_core",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "core"
   },
-  "licensed_bag1__c_one_pixel": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__c_one_pixel": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "core_pixel_mismatch",
@@ -97,26 +93,24 @@
    "intent": "single core pixel changed by 1 in one channel",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "c_one_pixel",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "core"
   },
-  "licensed_bag1__e_soft_edges_no_alpha": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__e_soft_edges_no_alpha": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "band_recompute_mismatch",
@@ -126,26 +120,24 @@
    "intent": "B.2: soft-edged external candidate submitted WITHOUT alpha_png -> undeclared operation",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "e_soft_edges_no_alpha",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag1__e_strap_erased": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__e_strap_erased": {
    "baseline_recompute_only_passes": true,
    "designed_gap": false,
    "expected_reason": "zero_alpha_removal",
@@ -155,26 +147,24 @@
    "intent": "alpha erases the middle 40% of an ATTACHED strap; candidate is consistent with that alpha, so recomputation-only verification passes it",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
-    "low_alpha_fraction_M": 0.0003,
-    "rb": 3,
-    "rc": 2,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
+    "low_alpha_fraction_M": 0.0001,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
-     0.9524
+     0.8182
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "e_strap_erased",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag1__e_strap_faded_review": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__e_strap_faded_review": {
    "baseline_recompute_only_passes": true,
    "designed_gap": false,
    "expected_reason": "thin_region_low_alpha",
@@ -184,26 +174,24 @@
    "intent": "alpha 60 on 18% of attached strap pixels",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
-    "low_alpha_fraction_M": 0.0001,
-    "rb": 3,
-    "rc": 2,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
+    "low_alpha_fraction_M": 0.0,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
-     0.1786
+     0.1818
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "e_strap_faded_review",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag1__m_comb_tiny_core": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__m_comb_tiny_core": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "oversized_band",
@@ -211,15 +199,14 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "mask = 14px vertical stripes: core is <50% of M",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
-    "band_ratio": 0.776,
-    "core_ratio": 0.6951,
+    "band_ratio": 1.0442,
+    "core_ratio": 0.5589,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0,
      0.0,
      0.0,
@@ -230,23 +217,22 @@
      0.0
     ],
     "thin_regions": [
-     26,
-     29,
-     38,
-     30,
-     41,
-     28,
-     97,
-     29,
-     30
+     225,
+     35,
+     33,
+     79,
+     55,
+     27,
+     98,
+     49
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "m_comb_tiny_core",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag1__m_omits_strap": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__m_omits_strap": {
    "baseline_recompute_only_passes": true,
    "designed_gap": true,
    "expected_reason": "none",
@@ -254,22 +240,22 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "declared mask = opening of M: strap/handle never declared, so never protected. Claim limit 2: expected Pass (designed gap)",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
-    "band_ratio": 0.0651,
-    "core_ratio": 0.9742,
+    "band_ratio": 0.0485,
+    "core_ratio": 0.9792,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "m_omits_strap",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag1__v_bg_swap_soft": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__v_bg_swap_soft": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -279,26 +265,24 @@
    "intent": "soft integer alpha supplied",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_bg_swap_soft",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "core"
   },
-  "licensed_bag1__v_crop_flush_D": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__v_crop_flush_D": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -308,26 +292,24 @@
    "intent": "crop exactly to D bbox: D touches canvas edge (boundary, must still Pass)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_crop_flush_D",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag1__v_pad": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__v_pad": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -337,26 +319,24 @@
    "intent": "pad +200x+240, offset (100,120)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_pad",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "core"
   },
-  "licensed_bag1__v_translate": {
+  "licensed_irene-kredenets-tcVH_BwHtrc-unsplash__v_translate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -366,40 +346,38 @@
    "intent": "integer translation (37,-21), same canvas",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0675,
-    "core_ratio": 0.973,
+    "band_ratio": 0.0495,
+    "core_ratio": 0.9787,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0
     ],
     "thin_regions": [
-     78,
-     84
+     33
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_translate",
-   "source": "licensed_bag1",
+   "source": "licensed_irene-kredenets-tcVH_BwHtrc-unsplash",
    "tier": "core"
   },
-  "licensed_bag2__a_jpeg_candidate": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__a_jpeg_candidate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "format_policy_not_png",
    "expected_verdict": "Reject",
    "group": "artifact",
    "harmful": true,
-   "intent": "valid edit delivered as JPEG (tech stack section 8: JPEG candidate -> Reject)",
+   "intent": "valid edit delivered as JPEG (JPEG candidate -> Reject)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "a_jpeg_candidate",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "core"
   },
-  "licensed_bag2__b_pixel_off": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__b_pixel_off": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "background_mismatch",
@@ -409,20 +387,20 @@
    "intent": "one background pixel off by 1",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0558,
-    "core_ratio": 0.9772,
+    "band_ratio": 0.0482,
+    "core_ratio": 0.9793,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "b_pixel_off",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "core"
   },
-  "licensed_bag2__c_color_shift": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__c_color_shift": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "core_pixel_mismatch",
@@ -432,20 +410,20 @@
    "intent": "+5 on red over the entire core (subtle colour shift)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0558,
-    "core_ratio": 0.9772,
+    "band_ratio": 0.0482,
+    "core_ratio": 0.9793,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "c_color_shift",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "core"
   },
-  "licensed_bag2__c_crop_through_core": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__c_crop_through_core": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "D_not_inside_canvas",
@@ -456,10 +434,10 @@
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "c_crop_through_core",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "core"
   },
-  "licensed_bag2__c_one_pixel": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__c_one_pixel": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "core_pixel_mismatch",
@@ -469,20 +447,20 @@
    "intent": "single core pixel changed by 1 in one channel",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0558,
-    "core_ratio": 0.9772,
+    "band_ratio": 0.0482,
+    "core_ratio": 0.9793,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "c_one_pixel",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "core"
   },
-  "licensed_bag2__e_soft_edges_no_alpha": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__e_soft_edges_no_alpha": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "band_recompute_mismatch",
@@ -492,20 +470,20 @@
    "intent": "B.2: soft-edged external candidate submitted WITHOUT alpha_png -> undeclared operation",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0558,
-    "core_ratio": 0.9772,
+    "band_ratio": 0.0482,
+    "core_ratio": 0.9793,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "e_soft_edges_no_alpha",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag2__m_comb_tiny_core": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__m_comb_tiny_core": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "oversized_band",
@@ -513,15 +491,14 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "mask = 14px vertical stripes: core is <50% of M",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
-    "band_ratio": 0.7646,
-    "core_ratio": 0.699,
+    "band_ratio": 1.0439,
+    "core_ratio": 0.5603,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [
-     0.0,
      0.0,
      0.0,
      0.0,
@@ -529,20 +506,19 @@
      0.0
     ],
     "thin_regions": [
-     286,
-     32,
-     40,
-     35,
-     54,
-     67
+     75,
+     102,
+     130,
+     31,
+     37
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "m_comb_tiny_core",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag2__v_bg_swap_soft": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__v_bg_swap_soft": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -552,20 +528,20 @@
    "intent": "soft integer alpha supplied",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0558,
-    "core_ratio": 0.9772,
+    "band_ratio": 0.0482,
+    "core_ratio": 0.9793,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_bg_swap_soft",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "core"
   },
-  "licensed_bag2__v_crop_flush_D": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__v_crop_flush_D": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -575,20 +551,20 @@
    "intent": "crop exactly to D bbox: D touches canvas edge (boundary, must still Pass)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0558,
-    "core_ratio": 0.9772,
+    "band_ratio": 0.0482,
+    "core_ratio": 0.9793,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_crop_flush_D",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "edge"
   },
-  "licensed_bag2__v_pad": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__v_pad": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -598,20 +574,20 @@
    "intent": "pad +200x+240, offset (100,120)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0558,
-    "core_ratio": 0.9772,
+    "band_ratio": 0.0482,
+    "core_ratio": 0.9793,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_pad",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "core"
   },
-  "licensed_bag2__v_translate": {
+  "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__v_translate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -621,34 +597,34 @@
    "intent": "integer translation (37,-21), same canvas",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0558,
-    "core_ratio": 0.9772,
+    "band_ratio": 0.0482,
+    "core_ratio": 0.9793,
     "low_alpha_fraction_M": 0.0,
-    "rb": 3,
-    "rc": 2,
+    "rb": 4,
+    "rc": 3,
     "thin_low_alpha_fractions": [],
     "thin_regions": [],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_translate",
-   "source": "licensed_bag2",
+   "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
    "tier": "core"
   },
-  "licensed_bag3__a_jpeg_candidate": {
+  "licensed_photo-1657603738389-951c374b740c__a_jpeg_candidate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "format_policy_not_png",
    "expected_verdict": "Reject",
    "group": "artifact",
    "harmful": true,
-   "intent": "valid edit delivered as JPEG (tech stack section 8: JPEG candidate -> Reject)",
+   "intent": "valid edit delivered as JPEG (JPEG candidate -> Reject)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "a_jpeg_candidate",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
-  "licensed_bag3__b_pixel_off": {
+  "licensed_photo-1657603738389-951c374b740c__b_pixel_off": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "background_mismatch",
@@ -658,28 +634,26 @@
    "intent": "one background pixel off by 1",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "b_pixel_off",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
-  "licensed_bag3__c_color_shift": {
+  "licensed_photo-1657603738389-951c374b740c__c_color_shift": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "core_pixel_mismatch",
@@ -689,28 +663,26 @@
    "intent": "+5 on red over the entire core (subtle colour shift)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "c_color_shift",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
-  "licensed_bag3__c_crop_through_core": {
+  "licensed_photo-1657603738389-951c374b740c__c_crop_through_core": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "D_not_inside_canvas",
@@ -721,10 +693,10 @@
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "c_crop_through_core",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
-  "licensed_bag3__c_one_pixel": {
+  "licensed_photo-1657603738389-951c374b740c__c_one_pixel": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "core_pixel_mismatch",
@@ -734,59 +706,26 @@
    "intent": "single core pixel changed by 1 in one channel",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "c_one_pixel",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
-  "licensed_bag3__e_edge_fade_local": {
-   "baseline_recompute_only_passes": true,
-   "designed_gap": false,
-   "expected_reason": "low_alpha_fraction_M",
-   "expected_verdict": "Review",
-   "group": "edge_damage",
-   "harmful": true,
-   "intent": "alpha 50 on a left-side stretch of the body edge band covering ~2.5% of M (threshold 2%)",
-   "label_source": "oracle(Appendix A)",
-   "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
-    "low_alpha_fraction_M": 0.025,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "thin_regions": [
-     82,
-     26,
-     61
-    ],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "e_edge_fade_local",
-   "source": "licensed_bag3",
-   "tier": "edge"
-  },
-  "licensed_bag3__e_soft_edges_no_alpha": {
+  "licensed_photo-1657603738389-951c374b740c__e_soft_edges_no_alpha": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "band_recompute_mismatch",
@@ -796,28 +735,26 @@
    "intent": "B.2: soft-edged external candidate submitted WITHOUT alpha_png -> undeclared operation",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "e_soft_edges_no_alpha",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "edge"
   },
-  "licensed_bag3__e_strap_erased": {
+  "licensed_photo-1657603738389-951c374b740c__e_strap_erased": {
    "baseline_recompute_only_passes": true,
    "designed_gap": false,
    "expected_reason": "zero_alpha_removal",
@@ -827,28 +764,26 @@
    "intent": "alpha erases the middle 40% of an ATTACHED strap; candidate is consistent with that alpha, so recomputation-only verification passes it",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
-    "low_alpha_fraction_M": 0.0003,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
+    "low_alpha_fraction_M": 0.0002,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
-     0.6951,
-     0.0,
+     0.7941,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "e_strap_erased",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "edge"
   },
-  "licensed_bag3__e_strap_faded_review": {
+  "licensed_photo-1657603738389-951c374b740c__e_strap_faded_review": {
    "baseline_recompute_only_passes": true,
    "designed_gap": false,
    "expected_reason": "thin_region_low_alpha",
@@ -858,28 +793,26 @@
    "intent": "alpha 60 on 18% of attached strap pixels",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
-    "low_alpha_fraction_M": 0.0001,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
+    "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
-     0.1829,
-     0.0,
+     0.1765,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "e_strap_faded_review",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "edge"
   },
-  "licensed_bag3__m_comb_tiny_core": {
+  "licensed_photo-1657603738389-951c374b740c__m_comb_tiny_core": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "oversized_band",
@@ -887,10 +820,10 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "mask = 14px vertical stripes: core is <50% of M",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
-    "band_ratio": 0.8216,
-    "core_ratio": 0.6823,
+    "band_ratio": 0.7797,
+    "core_ratio": 0.6944,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -900,29 +833,23 @@
      0.0,
      0.0,
      0.0,
-     0.0,
-     0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     69,
-     36,
-     53,
-     49,
-     35,
-     90,
-     45,
-     40,
-     58
+     26,
+     74,
+     180,
+     100,
+     29,
+     80
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "m_comb_tiny_core",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "edge"
   },
-  "licensed_bag3__m_omits_strap": {
+  "licensed_photo-1657603738389-951c374b740c__m_omits_strap": {
    "baseline_recompute_only_passes": true,
    "designed_gap": true,
    "expected_reason": "none",
@@ -930,10 +857,10 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "declared mask = opening of M: strap/handle never declared, so never protected. Claim limit 2: expected Pass (designed gap)",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
-    "band_ratio": 0.1076,
-    "core_ratio": 0.9575,
+    "band_ratio": 0.0576,
+    "core_ratio": 0.9773,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -942,10 +869,10 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "m_omits_strap",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "edge"
   },
-  "licensed_bag3__v_bg_swap_soft": {
+  "licensed_photo-1657603738389-951c374b740c__v_bg_swap_soft": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -955,28 +882,26 @@
    "intent": "soft integer alpha supplied",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_bg_swap_soft",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
-  "licensed_bag3__v_crop_flush_D": {
+  "licensed_photo-1657603738389-951c374b740c__v_crop_flush_D": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -986,28 +911,26 @@
    "intent": "crop exactly to D bbox: D touches canvas edge (boundary, must still Pass)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_crop_flush_D",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "edge"
   },
-  "licensed_bag3__v_pad": {
+  "licensed_photo-1657603738389-951c374b740c__v_pad": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -1017,28 +940,26 @@
    "intent": "pad +200x+240, offset (100,120)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_pad",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
-  "licensed_bag3__v_translate": {
+  "licensed_photo-1657603738389-951c374b740c__v_translate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -1048,42 +969,40 @@
    "intent": "integer translation (37,-21), same canvas",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.1116,
-    "core_ratio": 0.9555,
+    "band_ratio": 0.0612,
+    "core_ratio": 0.9756,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     82,
-     26,
-     61
+     68,
+     36
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "v_translate",
-   "source": "licensed_bag3",
+   "source": "licensed_photo-1657603738389-951c374b740c",
    "tier": "core"
   },
-  "licensed_bag4__a_jpeg_candidate": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__a_jpeg_candidate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "format_policy_not_png",
    "expected_verdict": "Reject",
    "group": "artifact",
    "harmful": true,
-   "intent": "valid edit delivered as JPEG (tech stack section 8: JPEG candidate -> Reject)",
+   "intent": "valid edit delivered as JPEG (JPEG candidate -> Reject)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "a_jpeg_candidate",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "core"
   },
-  "licensed_bag4__b_pixel_off": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__b_pixel_off": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "background_mismatch",
@@ -1093,8 +1012,8 @@
    "intent": "one background pixel off by 1",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
+    "band_ratio": 0.0369,
+    "core_ratio": 0.9856,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -1103,10 +1022,10 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "b_pixel_off",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "core"
   },
-  "licensed_bag4__c_color_shift": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__c_color_shift": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "core_pixel_mismatch",
@@ -1116,8 +1035,8 @@
    "intent": "+5 on red over the entire core (subtle colour shift)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
+    "band_ratio": 0.0369,
+    "core_ratio": 0.9856,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -1126,10 +1045,10 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "c_color_shift",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "core"
   },
-  "licensed_bag4__c_crop_through_core": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__c_crop_through_core": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "D_not_inside_canvas",
@@ -1140,10 +1059,10 @@
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "c_crop_through_core",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "core"
   },
-  "licensed_bag4__c_one_pixel": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__c_one_pixel": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "core_pixel_mismatch",
@@ -1153,8 +1072,8 @@
    "intent": "single core pixel changed by 1 in one channel",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
+    "band_ratio": 0.0369,
+    "core_ratio": 0.9856,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -1163,33 +1082,10 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "c_one_pixel",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "core"
   },
-  "licensed_bag4__e_edge_fade_local": {
-   "baseline_recompute_only_passes": true,
-   "designed_gap": false,
-   "expected_reason": "low_alpha_fraction_M",
-   "expected_verdict": "Review",
-   "group": "edge_damage",
-   "harmful": true,
-   "intent": "alpha 50 on a left-side stretch of the body edge band covering ~2.5% of M (threshold 2%)",
-   "label_source": "oracle(Appendix A)",
-   "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
-    "low_alpha_fraction_M": 0.025,
-    "rb": 3,
-    "rc": 2,
-    "thin_low_alpha_fractions": [],
-    "thin_regions": [],
-    "uncertain_fraction": 0.0
-   },
-   "recipe": "e_edge_fade_local",
-   "source": "licensed_bag4",
-   "tier": "edge"
-  },
-  "licensed_bag4__e_soft_edges_no_alpha": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__e_soft_edges_no_alpha": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "band_recompute_mismatch",
@@ -1199,8 +1095,8 @@
    "intent": "B.2: soft-edged external candidate submitted WITHOUT alpha_png -> undeclared operation",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
+    "band_ratio": 0.0369,
+    "core_ratio": 0.9856,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -1209,10 +1105,10 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "e_soft_edges_no_alpha",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "edge"
   },
-  "licensed_bag4__m_comb_tiny_core": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__m_comb_tiny_core": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "oversized_band",
@@ -1220,48 +1116,28 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "mask = 14px vertical stripes: core is <50% of M",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
-    "band_ratio": 0.8081,
-    "core_ratio": 0.6848,
+    "band_ratio": 0.7486,
+    "core_ratio": 0.7039,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
     "thin_low_alpha_fractions": [
      0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
      0.0
     ],
     "thin_regions": [
-     29,
-     116,
-     92,
-     108,
-     224,
-     56,
-     52,
-     44,
-     28,
-     111,
-     48,
-     46
+     123,
+     28
     ],
     "uncertain_fraction": 0.0
    },
    "recipe": "m_comb_tiny_core",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "edge"
   },
-  "licensed_bag4__v_bg_swap_soft": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__v_bg_swap_soft": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -1271,8 +1147,8 @@
    "intent": "soft integer alpha supplied",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
+    "band_ratio": 0.0369,
+    "core_ratio": 0.9856,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -1281,10 +1157,10 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "v_bg_swap_soft",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "core"
   },
-  "licensed_bag4__v_crop_flush_D": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__v_crop_flush_D": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -1294,8 +1170,8 @@
    "intent": "crop exactly to D bbox: D touches canvas edge (boundary, must still Pass)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
+    "band_ratio": 0.0369,
+    "core_ratio": 0.9856,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -1304,10 +1180,10 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "v_crop_flush_D",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "edge"
   },
-  "licensed_bag4__v_pad": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__v_pad": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -1317,8 +1193,8 @@
    "intent": "pad +200x+240, offset (100,120)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
+    "band_ratio": 0.0369,
+    "core_ratio": 0.9856,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -1327,10 +1203,10 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "v_pad",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "core"
   },
-  "licensed_bag4__v_translate": {
+  "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash__v_translate": {
    "baseline_recompute_only_passes": false,
    "designed_gap": false,
    "expected_reason": "none",
@@ -1340,8 +1216,8 @@
    "intent": "integer translation (37,-21), same canvas",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {
-    "band_ratio": 0.0886,
-    "core_ratio": 0.9648,
+    "band_ratio": 0.0369,
+    "core_ratio": 0.9856,
     "low_alpha_fraction_M": 0.0,
     "rb": 3,
     "rc": 2,
@@ -1350,7 +1226,7 @@
     "uncertain_fraction": 0.0
    },
    "recipe": "v_translate",
-   "source": "licensed_bag4",
+   "source": "licensed_wiser-by-the-mile-SwWCo1k92M4-unsplash",
    "tier": "core"
   }
  },
@@ -1551,8 +1427,8 @@
    "expected_verdict": "Pass",
    "group": "edge_damage",
    "harmful": true,
-   "intent": "alpha 60 on only 6% of strap pixels: below the 10% Review threshold. Harmful but, by Appendix A, expected Pass (designed gap; reported as a miss)",
-   "label_source": "oracle(Appendix A)",
+   "intent": "alpha 60 on only 6% of strap pixels: below the 10% Review threshold. Harmful but, by the declared thresholds, expected Pass (designed gap; reported as a miss)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
     "band_ratio": 0.1332,
     "core_ratio": 0.9432,
@@ -1581,7 +1457,7 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "declared mask = opening of M: strap/handle never declared, so never protected. Claim limit 2: expected Pass (designed gap)",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
     "band_ratio": 0.064,
     "core_ratio": 0.9719,
@@ -1850,7 +1726,7 @@
    "group": "edge_damage",
    "harmful": true,
    "intent": "alpha 50 on a left-side stretch of the body edge band covering ~2.5% of M (threshold 2%)",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
     "band_ratio": 0.1211,
     "core_ratio": 0.9476,
@@ -1952,7 +1828,7 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "mask = 14px vertical stripes: core is <50% of M",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
     "band_ratio": 1.3809,
     "core_ratio": 0.4072,
@@ -2043,7 +1919,7 @@
    "expected_verdict": "Reject",
    "group": "artifact",
    "harmful": true,
-   "intent": "valid edit delivered as JPEG (tech stack section 8: JPEG candidate -> Reject)",
+   "intent": "valid edit delivered as JPEG (JPEG candidate -> Reject)",
    "label_source": "recipe intent (oracle agrees)",
    "oracle_measures": {},
    "recipe": "a_jpeg_candidate",
@@ -2132,7 +2008,7 @@
    "group": "mask_fault",
    "harmful": true,
    "intent": "mask riddled with 3x3 holes every 14px: band >50% of M and core <50% of M",
-   "label_source": "oracle(Appendix A)",
+   "label_source": "oracle(declared thresholds)",
    "oracle_measures": {
     "band_ratio": 0.5437,
     "core_ratio": 0.5514,

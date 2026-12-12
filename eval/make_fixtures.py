@@ -2,7 +2,7 @@
 
 INDEPENDENCE: this file never imports the project package (no compose.py, no verify.py,
 no config.py).  Zones, compositing and the spec "oracle" below are my own implementations
-of proposal 6.2 and Appendix A.  Damaged candidates are made by direct NumPy/Pillow edits.
+of the compositing formula and the declared thresholds.  Damaged candidates are made by direct NumPy/Pillow edits.
 
 Usage
     uv run python eval/make_fixtures.py                 # synthetic sources only
@@ -15,7 +15,7 @@ skipped or fall back to generic versions.  Real fixtures are written under
 eval/fixtures/real/ and labelled under the "real" key of the local-only eval/labels/real_local_expected.json.
 
 Labels: expected verdicts come from the recipe's *intent*, and are cross-checked by an
-oracle that applies the Appendix A rules to the fixture.  Recipes marked oracle_decides
+oracle that applies the declared threshold rules to the fixture.  Recipes marked oracle_decides
 are threshold-sensitive: their label is the oracle's verdict.  Labels are written to
 eval/labels/expected.json and must be committed before any verifier run.
 """
@@ -116,7 +116,7 @@ def alpha_soft(M, rc, rb):
 
 
 def oracle(src, mask_soft, alpha_decl, cand, canvas, offset, bg):
-    """Apply proposal 6.2 / Appendix A to a fixture. Returns (verdict, reason, measures)."""
+    """Apply the compositing formula and declared thresholds to a fixture. Returns (verdict, reason, measures)."""
     M = mask_soft >= 128
     if not M.any():
         return "Reject", "empty_mask", {}
@@ -596,7 +596,7 @@ def e_strap_faded_below_threshold(c):
     a[seg] = 60
     return F(c, "e_strap_faded_below_threshold", "edge_damage", "edge", True, "Pass", "none",
              c.honest(WARM, *c.ident, a), *c.ident, WARM, a,
-             intent="alpha 60 on only 6% of strap pixels: below the 10% Review threshold. Harmful but, by Appendix A, "
+             intent="alpha 60 on only 6% of strap pixels: below the 10% Review threshold. Harmful but, by the declared thresholds, "
                     "expected Pass (designed gap; reported as a miss)", designed_gap=True, oracle_decides=True)
 
 
@@ -740,7 +740,7 @@ def a_jpeg_candidate(c):
     a = c.soft_alpha(); cand = c.honest(WARM, *c.ident, a)
     buf = io.BytesIO(); Image.fromarray(cand).save(buf, "JPEG", quality=95)
     return F(c, "a_jpeg_candidate", "artifact", "core", True, "Reject", "format_policy_not_png", cand, *c.ident, WARM, a,
-             intent="valid edit delivered as JPEG (tech stack section 8: JPEG candidate -> Reject)",
+             intent="valid edit delivered as JPEG (JPEG candidate -> Reject)",
              jpeg_bytes=buf.getvalue(), skip_oracle=True)
 
 
@@ -801,8 +801,13 @@ def rel(p):
     return Path(p).relative_to(ROOT).as_posix()
 
 
-def _canon(path):
-    """My own canonical decode: EXIF once, ICC -> sRGB if tagged, 8-bit RGB (independent of the project)."""
+LICENSED_MAX_SIDE = 1200  # licensed photos are downscaled (LANCZOS) to this long side; the project rejects > 4096 px
+
+
+def _canon(path, max_side=0):
+    """My own canonical decode: EXIF once, ICC -> sRGB if tagged, 8-bit RGB (independent of the project).
+
+    max_side > 0 downsizes a larger photo to a working copy (same rounding as eval/make_real_masks.py)."""
     from PIL import ImageCms
     im = Image.open(path)
     icc = im.info.get("icc_profile")
@@ -811,7 +816,12 @@ def _canon(path):
         import io as _io
         im = ImageCms.profileToProfile(im.convert("RGB"), ImageCms.ImageCmsProfile(_io.BytesIO(icc)),
                                        ImageCms.createProfile("sRGB"), outputMode="RGB")
-    return np.asarray(im.convert("RGB")).copy()
+    im = im.convert("RGB")
+    w, h = im.size
+    if max_side and max(w, h) > max_side:
+        k = max_side / max(w, h)
+        im = im.resize((round(w * k), round(h * k)), Image.LANCZOS)
+    return np.asarray(im).copy()
 
 
 def load_real(root):
@@ -846,7 +856,7 @@ def load_licensed(root):
             m = root / f"{f.stem}_mask.png"
             if not m.exists():
                 continue
-            src = _canon(f)
+            src = _canon(f, LICENSED_MAX_SIDE)
             mk = np.asarray(Image.open(m).convert("L"))
             if mk.shape != src.shape[:2]:
                 print(f"  skip {f.name}: mask {mk.shape} != photo {src.shape[:2]}"); continue
@@ -917,7 +927,7 @@ def run(origin, name, src, mask_soft, logo, hairs, plan, labels, manifest):
             "designed_gap": bool(spec.get("designed_gap")),
             **({"connectivity_sensitive": probe} if probe else {}),
             "baseline_recompute_only_passes": bool(spec.get("baseline_recompute_only_passes")),
-            "label_source": "oracle(Appendix A)" if spec["oracle_decides"] else "recipe intent (oracle agrees)",
+            "label_source": "oracle(declared thresholds)" if spec["oracle_decides"] else "recipe intent (oracle agrees)",
             **({"expected_artifact": spec["expected_artifact"]} if "expected_artifact" in spec else {}),
             **({"assumes_soft_agent_mask": True} if spec.get("assumes_soft_agent_mask") else {}),
         }
@@ -936,7 +946,7 @@ def main():
     ap.add_argument("--licensed", help="directory of licensed stock photos + <name>_mask.png")
     ap.add_argument("--only", help="comma list of source names")
     args = ap.parse_args()
-    labels = {"schema": 1, "config_assumed": "Appendix A constants (own copy)", "synthetic": {}, "real": {}, "licensed": {}}
+    labels = {"schema": 1, "config_assumed": "declared threshold constants (own copy)", "synthetic": {}, "real": {}, "licensed": {}}
     if LABELS.exists():  # keep sections that this invocation does not regenerate
         prev = json.loads(LABELS.read_text())
         labels["licensed"] = prev.get("licensed", {})

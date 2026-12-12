@@ -1,0 +1,25 @@
+{
+ "source": "licensed_photo-1657603738389-951c374b740c",
+ "files": {
+  "candidate": "fixtures/licensed/licensed_photo-1657603738389-951c374b740c__c_one_pixel/candidate.png",
+  "alpha_png": "fixtures/licensed/licensed_photo-1657603738389-951c374b740c__c_one_pixel/alpha.png",
+  "mask": "fixtures/licensed/sources/licensed_photo-1657603738389-951c374b740c/mask.png",
+  "source": "fixtures/licensed/sources/licensed_photo-1657603738389-951c374b740c/source.png"
+ },
+ "placement": {
+  "canvas": [
+   1170,
+   780
+  ],
+  "offset": [
+   0,
+   0
+  ]
+ },
+ "background_rgb": [
+  240,
+  232,
+  218
+ ],
+ "alpha_declared": true
+}

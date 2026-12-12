@@ -1,0 +1,25 @@
+{
+ "source": "licensed_kimia-kazemi-dfBa1wgTqKc-unsplash",
+ "files": {
+  "candidate": "fixtures/licensed/licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__b_pixel_off/candidate.png",
+  "alpha_png": "fixtures/licensed/licensed_kimia-kazemi-dfBa1wgTqKc-unsplash__b_pixel_off/alpha.png",
+  "mask": "fixtures/licensed/sources/licensed_kimia-kazemi-dfBa1wgTqKc-unsplash/mask.png",
+  "source": "fixtures/licensed/sources/licensed_kimia-kazemi-dfBa1wgTqKc-unsplash/source.png"
+ },
+ "placement": {
+  "canvas": [
+   900,
+   1200
+  ],
+  "offset": [
+   0,
+   0
+  ]
+ },
+ "background_rgb": [
+  240,
+  232,
+  218
+ ],
+ "alpha_declared": true
+}
