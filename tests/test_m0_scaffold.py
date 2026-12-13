@@ -105,8 +105,14 @@ def test_no_legacy_name_in_public_files() -> None:
         "shelf" + "ready",
         "sieva" + "xis",
         "omni" + "brand",
-        "proposal " + "§",
-        "tech stack " + "§",
+        "proposal " + "\u00a7",
+        "tech stack " + "\u00a7",
+        "appendix " + "a",
+        "appendix " + "b",
+        "\u00a7" + "1a",
+        "\u00a7" + "6",
+        "\u00a7" + "8",
+        "\u00a7" + "10",
     )
     skip_dirs = {
         "_internal",
