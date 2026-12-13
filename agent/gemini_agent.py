@@ -26,7 +26,7 @@ from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.client.streamable_http import streamable_http_client
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 MAX_TOOL_TURNS = 15
 
 SYSTEM_INSTRUCTION = (
@@ -44,6 +44,19 @@ SYSTEM_INSTRUCTION = (
     "- NEVER claim that exact equality covers the edge band or unmasked parts; state only what the checks proved.\n"
     "- Never invent tool results or hashes."
 )
+
+
+def _resolve_refs(schema: Any, defs: dict[str, Any]) -> Any:
+    """Inline JSON Schema $ref pointers from $defs so google-genai accepts them."""
+    if isinstance(schema, list):
+        return [_resolve_refs(item, defs) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    if "$ref" in schema and isinstance(schema["$ref"], str):
+        ref_name = schema["$ref"].rsplit("/", 1)[-1]
+        if ref_name in defs:
+            return _resolve_refs(dict(defs[ref_name]), defs)
+    return {k: _resolve_refs(v, defs) for k, v in schema.items() if k != "$defs"}
 
 
 def _strip_unsupported_schema_keys(schema: Any) -> Any:
@@ -64,7 +77,10 @@ def _strip_unsupported_schema_keys(schema: Any) -> Any:
 
     cleaned: dict[str, Any] = {}
     for k, v in schema.items():
-        if k in ("$defs", "title", "default", "additionalProperties", "prefixItems"):
+        if k in ("$defs", "title", "default", "additionalProperties", "prefixItems", "maxItems", "minItems"):
+            continue
+        if k == "const":
+            cleaned["enum"] = [v]
             continue
         cleaned[k] = _strip_unsupported_schema_keys(v)
     if cleaned.get("type") == "array" and "items" not in cleaned:
@@ -80,7 +96,14 @@ def _mcp_tools_to_genai_declarations(mcp_tools: list[Any], *, allow_approve: boo
             continue
         if tool.name == "approve" and not allow_approve:
             continue
-        params = _strip_unsupported_schema_keys(tool.inputSchema or {"type": "object", "properties": {}})
+        raw_schema = (
+            getattr(tool, "input_schema", None)
+            or getattr(tool, "inputSchema", None)
+            or {"type": "object", "properties": {}}
+        )
+        defs = raw_schema.get("$defs", {}) if isinstance(raw_schema, dict) else {}
+        resolved = _resolve_refs(raw_schema, defs)
+        params = _strip_unsupported_schema_keys(resolved)
         decls.append(
             {
                 "name": tool.name,

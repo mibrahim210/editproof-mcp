@@ -364,7 +364,10 @@ class SandcoveryBackend:
         timeout_seconds: int = SANDBOX_TIMEOUT_SECONDS,
         fallback: Literal["none", "local"] | None = None,
         template_id: str | None = None,
+        snapshot_id: str | None = None,
         image: str | None = None,
+        python_bin: str | None = None,
+        egress_mode: str | None = None,
     ) -> None:
         self._api_key = api_key if api_key is not None else os.environ.get("SANDCOVERY_API_KEY", "").strip()
         self._timeout_seconds = int(timeout_seconds)
@@ -373,7 +376,12 @@ class SandcoveryBackend:
             fallback if fallback is not None else ("local" if env_fb == "local" else "none")
         )
         self._template_id = template_id or os.environ.get("SANDCOVERY_TEMPLATE_ID", "").strip() or None
+        self._snapshot_id = snapshot_id or os.environ.get("SANDCOVERY_SNAPSHOT_ID", "").strip() or None
         self._image = image or os.environ.get("SANDCOVERY_IMAGE", "").strip() or None
+        self._python_bin = python_bin or os.environ.get("SANDCOVERY_PYTHON", "python3").strip() or "python3"
+        self._egress_mode = (
+            egress_mode if egress_mode is not None else os.environ.get("SANDCOVERY_EGRESS", "deny_all").strip().lower()
+        )
         self._local = LocalBackend()
 
     def _handle_unavailable(
@@ -413,9 +421,12 @@ class SandcoveryBackend:
             _apply_remaining_timeout(client, _remaining_seconds(deadline, "create", self._timeout_seconds))
             create_kwargs: dict[str, Any] = {
                 "ttl_seconds": 120,
-                "egress": {"mode": "deny_all"},
             }
-            if self._template_id:
+            if self._egress_mode == "deny_all":
+                create_kwargs["egress"] = {"mode": "deny_all"}
+            if self._snapshot_id:
+                create_kwargs["snapshot_id"] = self._snapshot_id
+            elif self._template_id:
                 create_kwargs["template_id"] = self._template_id
             elif self._image:
                 create_kwargs["image"] = self._image
@@ -474,7 +485,7 @@ class SandcoveryBackend:
             _apply_remaining_timeout(client, rem_exec)
             exec_res = client.sandboxes.exec(
                 sandbox_id,
-                f"python3 {_REMOTE_WORK_DIR}/_run_verify.py",
+                f"{self._python_bin} {_REMOTE_WORK_DIR}/_run_verify.py",
                 timeout_seconds=max(1, int(math.ceil(rem_exec))),
             )
             if exec_res.exit_code != 0:
