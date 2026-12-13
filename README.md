@@ -104,7 +104,31 @@ Tools exchange opaque IDs (`img_…`, `msk_…`, `zon_…`, `cand_…`, `ver_…
 
 ## Challenge-set results
 
-> **Placeholder:** Frozen challenge-set results (counts with denominators for synthetic and licensed splits, core vs edge tiers, and comparison against naive pixel-difference and recomputation-only baselines) will be recorded here after the M5 threshold freeze and evaluation run (`eval/run_challenge.py`).
+Evaluated at frozen `CONFIG_VERSION=1.0.0` (commit `cd869c3`; full breakdown in [`eval/results/results.md`](eval/results/results.md) and [`eval/results/results.json`](eval/results/results.json)). Synthetic and scripted damage fixtures measure detection ability on declared masks, not real-world failure frequency.
+
+### Synthetic split (37 fixtures; 37/37 exact label match)
+
+| Tier / System | Harmful → Reject | Harmful → Review | Harmful → Pass (missed) | Valid → Pass | Valid → Review (FA) | Valid → Reject (FA) |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Core — EditProof (full)** | 9/9 | 0/9 | 0/9 | 9/9 | 0/9 | 0/9 |
+| Core — Recomputation-only | 8/9 | 0/9 | 1/9 | 9/9 | 0/9 | 0/9 |
+| Core — Naive pixel diff | 9/9 | 0/9 | 0/9 | 0/9 | 0/9 | 9/9 |
+| **Edge — EditProof (full)** | 8/16 | 6/16 | 2/16 *(2 designed gaps)* | 3/3 | 0/3 | 0/3 |
+| Edge — Recomputation-only | 4/16 | 0/16 | 12/16 *(2 designed gaps)* | 3/3 | 0/3 | 0/3 |
+| Edge — Naive pixel diff | 16/16 | 0/16 | 0/16 | 0/3 | 0/3 | 3/3 |
+
+### Licensed photos split (37 fixtures across 3 Unsplash photos; 37/37 exact label match)
+
+| Tier / System | Harmful → Reject | Harmful → Review | Harmful → Pass (missed) | Valid → Pass | Valid → Review (FA) | Valid → Reject (FA) |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Core — EditProof (full)** | 16/16 | 0/16 | 0/16 | 9/9 | 0/9 | 0/9 |
+| Core — Recomputation-only | 16/16 | 0/16 | 0/16 | 9/9 | 0/9 | 0/9 |
+| Core — Naive pixel diff | 16/16 | 0/16 | 0/16 | 0/9 | 0/9 | 9/9 |
+| **Edge — EditProof (full)** | 4/9 | 4/9 | 1/9 *(1 designed gap)* | 3/3 | 0/3 | 0/3 |
+| Edge — Recomputation-only | 3/9 | 0/9 | 6/9 *(1 designed gap)* | 3/3 | 0/3 | 0/3 |
+| Edge — Naive pixel diff | 9/9 | 0/9 | 0/9 | 0/3 | 0/3 | 3/3 |
+
+*The designed-gap misses (`m_omits_strap`, and `e_strap_faded_below_threshold` on synthetic) are intentional claim-limit tests: an unmasked strap cannot be protected, and a fade below the configured Review threshold passes by design.*
 
 ---
 
@@ -119,7 +143,7 @@ Tools exchange opaque IDs (`img_…`, `msk_…`, `zon_…`, `cand_…`, `ver_…
 ### Optional sandbox backend (Sandcovery)
 
 - Verification runs in-process by default (`VERIFY_BACKEND=local`).
-- Setting `VERIFY_BACKEND=sandcovery` (with `SANDCOVERY_API_KEY` in the server environment) runs the pinned verifier inside an ephemeral Sandcovery sandbox (`SANDCOVERY_EGRESS=deny_all` by default, single overall 30 s deadline). Any other `SANDCOVERY_EGRESS` value weakens sandbox isolation and is strictly opt-in only.
+- Setting `VERIFY_BACKEND=sandcovery` (with `SANDCOVERY_API_KEY` in the server environment) runs the pinned verifier inside an ephemeral Sandcovery sandbox (`SANDCOVERY_EGRESS=deny_all` by default, single overall 30 s deadline). `SANDCOVERY_EGRESS` fails closed: only `deny_all` (default) or explicit opt-out `allow_all` are accepted; any other value raises a startup configuration error, and the egress mode used is recorded in every verification report. `allow_all` weakens sandbox isolation and is strictly opt-in only.
 - On transport, timeout, or sandbox-lifecycle failures, the server returns `SANDBOX_UNAVAILABLE` with no verdict issued unless `VERIFY_FALLBACK=local` is set (in which case fallback to local execution is disclosed in the report). Verifier errors raised inside the sandbox are returned as structured errors and never fall back to host decoding.
 - **Host hash check:** When the sandbox returns a non-null `verified_output_sha256`, the host decodes the candidate PNG once solely to verify that the remote hash matches the host's canonical hash of the candidate.
 - *Status:* Live Sandcovery parity is dropped for this submission (the test account's active EC2 provider does not support `deny_all` egress or Dockerfile templates); protocol, deadline, error-handling, and runner-script parity are tested locally.
@@ -128,16 +152,13 @@ Tools exchange opaque IDs (`img_…`, `msk_…`, `zon_…`, `cand_…`, `ver_…
 
 ## Licensed photo credits
 
-Public real-photo fixtures under `fixtures/licensed/` are tracked in [`fixtures/licensed/PROVENANCE.md`](fixtures/licensed/PROVENANCE.md):
+Public real-photo fixtures under `fixtures/licensed/` are tracked in [`fixtures/licensed/PROVENANCE.md`](fixtures/licensed/PROVENANCE.md). All three photos are free to use under the [Unsplash License](https://unsplash.com/license); 1200 px sRGB working copies are stored in `fixtures/licensed/working/`:
 
-| File | Description | Attribution / Licence status |
-| --- | --- | --- |
-| `bag1.jpg` | Black structured handbag on yellow-green studio background (1171×781) | TODO: confirm site, photographer, URL, and licence before public release |
-| `bag2.jpg` | Yellow crocodile-pattern handbag on light grey-blue background (1074×805) | TODO: confirm site, photographer, URL, and licence before public release |
-| `bag3.jpg` | Dark grey tote with handles and shoulder strap on peach background (711×1005) | TODO: confirm site, photographer, URL, and licence before public release |
-| `bag4.jpg` | Brown woven tote on cream background (760×959) | TODO: confirm site, photographer, URL, and licence before public release |
-
-*See `fixtures/licensed/PROVENANCE.md` for full notes. Unconfirmed photos will be confirmed or removed before the repository is made public.*
+| Photo | Photographer | Source page | Licence |
+| --- | --- | --- | --- |
+| `irene-kredenets-tcVH_BwHtrc-unsplash.jpg` (working copy `958×1200`) | Irene Kredenets (`@ikredenets`) | [unsplash.com/photos/tcVH_BwHtrc](https://unsplash.com/photos/tcVH_BwHtrc) | Unsplash License |
+| `kimia-kazemi-dfBa1wgTqKc-unsplash.jpg` (working copy `900×1200`) | kimia kazemi (`@kimick`) | [unsplash.com/photos/dfBa1wgTqKc](https://unsplash.com/photos/dfBa1wgTqKc) | Unsplash License |
+| `wiser-by-the-mile-SwWCo1k92M4-unsplash.jpg` (working copy `801×1200`) | Wiser by the Mile (`@wiserbythemile`) | [unsplash.com/photos/SwWCo1k92M4](https://unsplash.com/photos/SwWCo1k92M4) | Unsplash License |
 
 ---
 
