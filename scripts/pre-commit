@@ -1,0 +1,55 @@
+#!/usr/bin/env sh
+# Pre-commit secret scanner for EditProof.
+# Install: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+
+set -eu
+
+PYTHON_BIN=""
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON_BIN="python3"
+elif command -v python >/dev/null 2>&1; then
+    PYTHON_BIN="python"
+else
+    echo "ERROR: python3/python not found; cannot run secret pre-commit hook." >&2
+    exit 1
+fi
+
+"$PYTHON_BIN" - <<'PY'
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+PATTERNS = [
+    ("Google API key", re.compile(("AI" + "za") + r"[A-Za-z0-9_-]{35}")),
+    ("Google OAuth/API token", re.compile(("AQ" + r"\.") + r"[A-Za-z0-9_-]{20,}")),
+    ("Sandcovery API key", re.compile(("ak" + "_") + r"[A-Za-z0-9]{20,}")),
+]
+
+staged = subprocess.check_output(
+    ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+    text=True,
+).splitlines()
+
+hits = []
+for rel in staged:
+    name = Path(rel).name
+    if (name == ".env" or name.startswith(".env.")) and name != ".env.example":
+        hits.append((rel, "env file (.env* must never be committed)"))
+        continue
+    try:
+        blob = subprocess.check_output(["git", "show", f":{rel}"])
+        text = blob.decode("utf-8")
+    except (subprocess.CalledProcessError, UnicodeDecodeError):
+        continue
+    for label, pat in PATTERNS:
+        if pat.search(text):
+            hits.append((rel, label))
+
+if hits:
+    print("COMMIT BLOCKED: potential secret detected in staged files:", file=sys.stderr)
+    for rel, label in hits:
+        print(f"  - {rel}: {label}", file=sys.stderr)
+    print("Remove the secret (use environment variables only) and re-stage.", file=sys.stderr)
+    sys.exit(1)
+PY

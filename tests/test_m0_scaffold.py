@@ -134,3 +134,45 @@ def test_no_legacy_name_in_public_files() -> None:
             continue
         for needle in forbidden:
             assert needle not in text, f"Forbidden internal/legacy term {needle!r} found in {path}"
+
+
+def test_no_secrets_in_tracked_files() -> None:
+    import re
+    import subprocess
+
+    repo_root = Path(__file__).resolve().parent.parent
+    patterns = (
+        ("Google API key", re.compile(("AI" + "za") + r"[A-Za-z0-9_-]{35}")),
+        ("Google token", re.compile(("AQ" + r"\.") + r"[A-Za-z0-9_-]{20,}")),
+        ("Sandcovery API key", re.compile(("ak" + "_") + r"[A-Za-z0-9]{20,}")),
+    )
+
+    tracked = subprocess.check_output(
+        ["git", "ls-files"],
+        cwd=str(repo_root),
+        text=True,
+    ).splitlines()
+
+    for rel in tracked:
+        path = repo_root / rel
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for label, pat in patterns:
+            assert not pat.search(text), f"Potential secret ({label}) found in tracked file {rel}"
+
+    # Confirm .env.example holds placeholders only
+    env_example = (repo_root / ".env.example").read_text(encoding="utf-8")
+    for line in env_example.splitlines():
+        if line.startswith(("GEMINI_API_KEY=", "SANDCOVERY_API_KEY=")):
+            _, val = line.split("=", 1)
+            assert val.strip() == "", f"Non-empty key placeholder in .env.example: {line}"
+
+    # Confirm .gitignore covers .env and .env.* except .env.example
+    gitignore = (repo_root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert ".env" in gitignore
+    assert ".env.*" in gitignore
+    assert "!.env.example" in gitignore

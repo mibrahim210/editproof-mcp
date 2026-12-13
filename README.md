@@ -114,6 +114,7 @@ Tools exchange opaque IDs (`img_…`, `msk_…`, `zon_…`, `cand_…`, `ver_…
 - Uploaded artifacts are retained for at most 24 hours (or deleted after the session).
 - URL fetching on `register_image` / `verify_candidate` / `verify_artifact` enforces HTTPS only, resolves DNS once, allows only globally routable IPs (`is_global`), disables redirects, and caps downloads at 16 MiB.
 - No secrets are stored in code, logs, or reports; copy `.env.example` to `.env` for local overrides.
+- Optional pre-commit secret-scanning hook: `cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`
 
 ### Optional sandbox backend (Sandcovery)
 
