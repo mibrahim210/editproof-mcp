@@ -8,7 +8,7 @@ a CONFIG_VERSION bump.
 from __future__ import annotations
 
 PACKAGE_VERSION: str = "0.1.0"
-CONFIG_VERSION: str = "0.2.0-mvp"
+CONFIG_VERSION: str = "1.0.0"
 
 # A.1 Segmentation
 SEGMENT_MODEL: str = "u2netp"
