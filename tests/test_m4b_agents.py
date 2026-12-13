@@ -75,3 +75,47 @@ def test_gemini_agent_schema_helper_excludes_approve_by_default() -> None:
 
     decls_auto = mod._mcp_tools_to_genai_declarations(tools, allow_approve=True)
     assert "approve" in {d["name"] for d in decls_auto}
+
+
+def test_gemini_agent_schema_helpers_refs_recursion_const_and_items() -> None:
+    mod = _load_module("agent/gemini_agent.py", "gemini_agent")
+
+    # 1. Normal $ref resolution + recursive $ref must terminate cleanly (no infinite loop)
+    defs = {
+        "Leaf": {"type": "string", "const": "u2netp"},
+        "Node": {
+            "type": "object",
+            "properties": {
+                "leaf": {"$ref": "#/$defs/Leaf"},
+                "child": {"$ref": "#/$defs/Node"},
+            },
+        },
+    }
+    raw = {
+        "$defs": defs,
+        "type": "object",
+        "properties": {
+            "root": {"$ref": "#/$defs/Node"},
+            "rgb": {
+                "type": "array",
+                "prefixItems": [{"type": "integer"}, {"type": "integer"}, {"type": "integer"}],
+                "minItems": 3,
+                "maxItems": 3,
+                "additionalProperties": False,
+            },
+        },
+    }
+    resolved = mod._resolve_refs(raw, defs)
+    cleaned = mod._strip_unsupported_schema_keys(resolved)
+
+    root_props = cleaned["properties"]["root"]["properties"]
+    assert root_props["leaf"] == {"type": "string", "enum": ["u2netp"]}
+    # Recursive self-reference terminates as an object stub instead of recursing forever
+    assert root_props["child"] == {"type": "object"}
+
+    rgb_schema = cleaned["properties"]["rgb"]
+    assert "minItems" not in rgb_schema
+    assert "maxItems" not in rgb_schema
+    assert "prefixItems" not in rgb_schema
+    assert "additionalProperties" not in rgb_schema
+    assert rgb_schema["items"] == {"type": "integer"}

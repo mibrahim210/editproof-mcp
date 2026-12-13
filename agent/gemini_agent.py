@@ -46,17 +46,23 @@ SYSTEM_INSTRUCTION = (
 )
 
 
-def _resolve_refs(schema: Any, defs: dict[str, Any]) -> Any:
-    """Inline JSON Schema $ref pointers from $defs so google-genai accepts them."""
+def _resolve_refs(
+    schema: Any,
+    defs: dict[str, Any],
+    _visited: frozenset[str] = frozenset(),
+) -> Any:
+    """Inline JSON Schema $ref pointers from $defs with cycle protection."""
     if isinstance(schema, list):
-        return [_resolve_refs(item, defs) for item in schema]
+        return [_resolve_refs(item, defs, _visited) for item in schema]
     if not isinstance(schema, dict):
         return schema
     if "$ref" in schema and isinstance(schema["$ref"], str):
         ref_name = schema["$ref"].rsplit("/", 1)[-1]
+        if ref_name in _visited:
+            return {"type": "object"}
         if ref_name in defs:
-            return _resolve_refs(dict(defs[ref_name]), defs)
-    return {k: _resolve_refs(v, defs) for k, v in schema.items() if k != "$defs"}
+            return _resolve_refs(dict(defs[ref_name]), defs, _visited | {ref_name})
+    return {k: _resolve_refs(v, defs, _visited) for k, v in schema.items() if k != "$defs"}
 
 
 def _strip_unsupported_schema_keys(schema: Any) -> Any:

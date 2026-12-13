@@ -529,6 +529,7 @@ class EditProofService:
             diff_png_bytes=diff_png,
             backend=backend_res.backend,
             sandbox_run_id=backend_res.sandbox_run_id,
+            egress_mode=backend_res.egress_mode,
             fallback_used=backend_res.fallback_used,
         )
 

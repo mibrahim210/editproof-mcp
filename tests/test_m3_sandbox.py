@@ -28,6 +28,7 @@ from editproof.sandbox.backend import (
     SandcoveryBackend,
     VerifyInputs,
     get_verify_backend,
+    resolve_sandcovery_egress_mode,
 )
 from editproof.service import EditProofService
 from editproof.store import Store
@@ -165,9 +166,74 @@ def test_sandcovery_unreachable_with_local_fallback_discloses_in_report(tmp_path
     appr = svc.approve(verification_id=ver.verification_id, reviewer="fallback-tester")
     report = build_report_data(store, approval_id=appr.approval_id)
     assert report.verification["backend"] == "local"
+    assert report.verification["egress_mode"] == "deny_all"
     assert report.verification["fallback_used"] is True
     md_bytes, _ = render_report_markdown(report)
+    assert "egress: `deny_all`" in md_bytes.decode("utf-8")
     assert "fallback: `True`" in md_bytes.decode("utf-8")
+
+
+def test_sandcovery_egress_fail_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SANDCOVERY_EGRESS accepts only unset/empty/'deny_all' or explicit 'allow_all'; typos fail closed."""
+    monkeypatch.delenv("SANDCOVERY_EGRESS", raising=False)
+    assert resolve_sandcovery_egress_mode() == "deny_all"
+
+    monkeypatch.setenv("SANDCOVERY_EGRESS", "")
+    assert resolve_sandcovery_egress_mode() == "deny_all"
+
+    monkeypatch.setenv("SANDCOVERY_EGRESS", "   ")
+    assert resolve_sandcovery_egress_mode() == "deny_all"
+
+    monkeypatch.setenv("SANDCOVERY_EGRESS", "deny_all")
+    assert resolve_sandcovery_egress_mode() == "deny_all"
+
+    monkeypatch.setenv("SANDCOVERY_EGRESS", "allow_all")
+    assert resolve_sandcovery_egress_mode() == "allow_all"
+
+    for bad in ("deny-all", "denyall", "none", "provider_default", "DENY_ALL"):
+        monkeypatch.setenv("SANDCOVERY_EGRESS", bad)
+        with pytest.raises(EditProofError) as exc_info:
+            SandcoveryBackend(api_key="dummy-key")
+        assert exc_info.value.code == "INVALID_INPUT"
+
+
+def test_sandcovery_python_command_is_shell_quoted(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SANDCOVERY_PYTHON is safely quoted with shlex.quote when constructing the exec command."""
+    import sandcovery
+
+    seen_cmd: list[str] = []
+
+    class _FakeSandboxes:
+        def create(self, **kwargs):
+            return SimpleNamespace(id="sb_quote")
+
+        def write_file(self, sandbox_id: str, path: str, content: bytes | str):
+            pass
+
+        def exec(self, sandbox_id: str, command: str, **options):
+            seen_cmd.append(command)
+            return SimpleNamespace(exit_code=1, stdout="", stderr="stop")
+
+        def destroy(self, sandbox_id: str):
+            pass
+
+    class _FakeSandcovery:
+        def __init__(self, **kwargs):
+            self.sandboxes = _FakeSandboxes()
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(sandcovery, "Sandcovery", _FakeSandcovery)
+
+    with pytest.raises(EditProofError) as exc_info:
+        SandcoveryBackend(
+            api_key="dummy-key",
+            python_bin="/opt/my venv/python3",
+            fallback="none",
+        ).verify(_make_inputs("valid"))
+    assert exc_info.value.code == "SANDBOX_UNAVAILABLE"
+    assert seen_cmd and seen_cmd[0].startswith("'/opt/my venv/python3' ")
 
 
 @pytest.mark.parametrize("mode", ["valid", "faded_strap", "core_tamper"])

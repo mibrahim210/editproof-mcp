@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS verification (
     diff_artifact_id TEXT,
     backend TEXT NOT NULL DEFAULT 'local',
     sandbox_run_id TEXT,
+    egress_mode TEXT NOT NULL DEFAULT 'not_applicable',
     fallback_used INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     UNIQUE(image_id, attempt)
@@ -194,6 +195,11 @@ class Store:
     def _init_db(self) -> None:
         with self._connect() as conn:
             conn.executescript(_SCHEMA_SQL)
+            cols = {row["name"] for row in conn.execute("PRAGMA table_info(verification)").fetchall()}
+            if "egress_mode" not in cols:
+                conn.execute(
+                    "ALTER TABLE verification ADD COLUMN egress_mode TEXT NOT NULL DEFAULT 'not_applicable'"
+                )
 
     # ------------------------------------------------------------------
     # Atomic artifact filesystem I/O
@@ -571,6 +577,7 @@ class Store:
         diff_png_bytes: bytes | None = None,
         backend: str = "local",
         sandbox_run_id: str | None = None,
+        egress_mode: str = "not_applicable",
         fallback_used: bool = False,
     ) -> dict[str, Any]:
         cand = self.get_candidate(candidate_id, workspace_id=workspace_id)
@@ -626,8 +633,8 @@ class Store:
                 conn.execute(
                     """
                     INSERT INTO verification
-                      (id, workspace_id, candidate_id, image_id, zones_id, attempt, verdict, checks_json, config_version, verified_output_sha256, diff_artifact_id, backend, sandbox_run_id, fallback_used, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                      (id, workspace_id, candidate_id, image_id, zones_id, attempt, verdict, checks_json, config_version, verified_output_sha256, diff_artifact_id, backend, sandbox_run_id, egress_mode, fallback_used, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         verification_id,
@@ -643,6 +650,7 @@ class Store:
                         diff_artifact_id,
                         backend,
                         sandbox_run_id,
+                        egress_mode,
                         1 if fallback_used else 0,
                         created_at,
                     ),
@@ -669,6 +677,7 @@ class Store:
             "diff_artifact_id": diff_artifact_id,
             "backend": backend,
             "sandbox_run_id": sandbox_run_id,
+            "egress_mode": egress_mode,
             "fallback_used": fallback_used,
             "created_at": created_at,
         }

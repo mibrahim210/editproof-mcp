@@ -4,8 +4,9 @@ Contract:
 - `VERIFY_BACKEND`: `local` (default) or `sandcovery`
 - `VERIFY_FALLBACK`: `none` (default) or `local`
 - `SANDCOVERY_API_KEY`: server-side env var only (never hardcoded, logged, or returned)
-- `SANDCOVERY_EGRESS`: defaults to `deny_all` (blocks all outbound network access from the sandbox);
-  any other value weakens sandbox isolation and is strictly opt-in only
+- `SANDCOVERY_EGRESS`: fail-closed; accepts only `deny_all` (default; unset or empty also means `deny_all`)
+  or explicit opt-out `allow_all`. Any other value raises `EditProofError("INVALID_INPUT")` at startup;
+  `allow_all` weakens sandbox isolation and is strictly opt-in only. Recorded in every verification report.
 - Single overall 30 s deadline per verification across create, uploads, exec, and read,
   scaling each Sandcovery HTTP call timeout to the remaining budget
   (sandbox destruction is still attempted in `finally` even after deadline expiry)
@@ -30,6 +31,7 @@ import json
 import logging
 import math
 import os
+import shlex
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -199,8 +201,25 @@ class BackendVerificationResult:
     result: VerificationResult
     backend: Literal["local", "sandcovery"]
     sandbox_run_id: str | None = None
+    egress_mode: str = "not_applicable"
     fallback_used: bool = False
     fallback_reason: str | None = None
+
+
+def resolve_sandcovery_egress_mode(raw: str | None = None) -> Literal["deny_all", "allow_all"]:
+    """Fail-closed parser for SANDCOVERY_EGRESS: only 'deny_all' (default) or 'allow_all'."""
+    val = os.environ.get("SANDCOVERY_EGRESS") if raw is None else raw
+    if val is None or val.strip() == "":
+        return "deny_all"
+    cleaned = val.strip()
+    if cleaned == "deny_all":
+        return "deny_all"
+    if cleaned == "allow_all":
+        return "allow_all"
+    raise EditProofError(
+        "INVALID_INPUT",
+        f"Invalid SANDCOVERY_EGRESS={cleaned!r}; must be 'deny_all' (default) or explicit opt-out 'allow_all'.",
+    )
 
 
 class VerifyBackend(Protocol):
@@ -229,6 +248,7 @@ class LocalBackend:
             result=res,
             backend="local",
             sandbox_run_id=None,
+            egress_mode="not_applicable",
             fallback_used=False,
         )
 
@@ -260,6 +280,7 @@ def _validate_remote_result(
     data: Any,
     inputs: VerifyInputs,
     sandbox_id: str,
+    egress_mode: str,
 ) -> BackendVerificationResult:
     """Validate remote JSON payload, verdict, schema, config_version, and output hash on the host.
 
@@ -346,6 +367,7 @@ def _validate_remote_result(
         result=ver_res,
         backend="sandcovery",
         sandbox_run_id=sandbox_id,
+        egress_mode=egress_mode,
         fallback_used=False,
     )
 
@@ -381,9 +403,7 @@ class SandcoveryBackend:
         self._snapshot_id = snapshot_id or os.environ.get("SANDCOVERY_SNAPSHOT_ID", "").strip() or None
         self._image = image or os.environ.get("SANDCOVERY_IMAGE", "").strip() or None
         self._python_bin = python_bin or os.environ.get("SANDCOVERY_PYTHON", "python3").strip() or "python3"
-        self._egress_mode = (
-            egress_mode if egress_mode is not None else os.environ.get("SANDCOVERY_EGRESS", "deny_all").strip().lower()
-        )
+        self._egress_mode: Literal["deny_all", "allow_all"] = resolve_sandcovery_egress_mode(egress_mode)
         self._local = LocalBackend()
 
     def _handle_unavailable(
@@ -395,6 +415,7 @@ class SandcoveryBackend:
                 result=local_res.result,
                 backend="local",
                 sandbox_run_id=sandbox_id,
+                egress_mode=self._egress_mode,
                 fallback_used=True,
                 fallback_reason=reason,
             )
@@ -423,9 +444,8 @@ class SandcoveryBackend:
             _apply_remaining_timeout(client, _remaining_seconds(deadline, "create", self._timeout_seconds))
             create_kwargs: dict[str, Any] = {
                 "ttl_seconds": 120,
+                "egress": {"mode": self._egress_mode},
             }
-            if self._egress_mode == "deny_all":
-                create_kwargs["egress"] = {"mode": "deny_all"}
             if self._snapshot_id:
                 create_kwargs["snapshot_id"] = self._snapshot_id
             elif self._template_id:
@@ -487,7 +507,7 @@ class SandcoveryBackend:
             _apply_remaining_timeout(client, rem_exec)
             exec_res = client.sandboxes.exec(
                 sandbox_id,
-                f"{self._python_bin} {_REMOTE_WORK_DIR}/_run_verify.py",
+                f"{shlex.quote(self._python_bin)} {_REMOTE_WORK_DIR}/_run_verify.py",
                 timeout_seconds=max(1, int(math.ceil(rem_exec))),
             )
             if exec_res.exit_code != 0:
@@ -513,7 +533,7 @@ class SandcoveryBackend:
                     "SANDBOX_UNAVAILABLE", f"Sandbox returned invalid JSON: {exc}"
                 ) from exc
 
-            return _validate_remote_result(data, inputs, sandbox_id)
+            return _validate_remote_result(data, inputs, sandbox_id, self._egress_mode)
         finally:
             # Always attempt cleanup even if the overall deadline expired
             if sandbox_id is not None:
