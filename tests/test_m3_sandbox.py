@@ -166,10 +166,10 @@ def test_sandcovery_unreachable_with_local_fallback_discloses_in_report(tmp_path
     appr = svc.approve(verification_id=ver.verification_id, reviewer="fallback-tester")
     report = build_report_data(store, approval_id=appr.approval_id)
     assert report.verification["backend"] == "local"
-    assert report.verification["egress_mode"] == "deny_all"
+    assert report.verification["egress_mode"] == "not_applicable (local fallback)"
     assert report.verification["fallback_used"] is True
     md_bytes, _ = render_report_markdown(report)
-    assert "egress: `deny_all`" in md_bytes.decode("utf-8")
+    assert "egress: `not_applicable (local fallback)`" in md_bytes.decode("utf-8")
     assert "fallback: `True`" in md_bytes.decode("utf-8")
 
 

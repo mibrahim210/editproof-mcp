@@ -415,7 +415,7 @@ class SandcoveryBackend:
                 result=local_res.result,
                 backend="local",
                 sandbox_run_id=sandbox_id,
-                egress_mode=self._egress_mode,
+                egress_mode="not_applicable (local fallback)",
                 fallback_used=True,
                 fallback_reason=reason,
             )
