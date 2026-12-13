@@ -4,6 +4,8 @@ Contract:
 - `VERIFY_BACKEND`: `local` (default) or `sandcovery`
 - `VERIFY_FALLBACK`: `none` (default) or `local`
 - `SANDCOVERY_API_KEY`: server-side env var only (never hardcoded, logged, or returned)
+- `SANDCOVERY_EGRESS`: defaults to `deny_all` (blocks all outbound network access from the sandbox);
+  any other value weakens sandbox isolation and is strictly opt-in only
 - Single overall 30 s deadline per verification across create, uploads, exec, and read,
   scaling each Sandcovery HTTP call timeout to the remaining budget
   (sandbox destruction is still attempted in `finally` even after deadline expiry)
